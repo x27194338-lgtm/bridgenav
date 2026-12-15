@@ -1,0 +1,14 @@
+# normalise line endings (the experiment scripts run on Linux)
+* text=auto eol=lf
+*.000 binary
+*.001 binary
+*.png binary
+*.jpg binary
+*.JPG binary
+*.npz binary
+*.zip binary
+*.pdf binary
+# bundled input data: stored byte-for-byte (checksums in data/bundled_manifest.json)
+data/** -text
+data/README.md text eol=lf
+data/bundled_manifest.json text eol=lf

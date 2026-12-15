@@ -1,0 +1,15 @@
+# St. Louis real case: 2 surveys x 4 current scales x 2 directions x 6 methods = 96 cases.
+# The outer bound of each passage is computed once per scenario (method OURS).
+fixed:
+  vessel: gms
+  depth: 10.0
+  n_mc: 50
+  n_mc_rh: 5            # replanning methods replan ~20x per run on the 3.4 km reach (expensive)
+  ds: 15.0
+  outer_bound: true
+  uncertainty: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 300.0}
+grid:
+  survey: ["2024", "2020"]
+  scale: [0.5, 1.0, 1.25, 1.5]      # multiplier on the measured depth-averaged field
+  direction: [1, -1]                # +1 downbound (north -> south), -1 upbound
+  method: [SAIL-ILOS, OURS, BLIND, OURS-RH, RH-4L, RH-8L]

@@ -1,0 +1,402 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<metadata>
+  <idinfo>
+    <citation>
+      <citeinfo>
+        <origin>Benjamin C. Rivers</origin>
+        <pubdate>202609</pubdate>
+        <title>Site 34 Mississippi River Depth-Averaged Acoustic Doppler Current Profiler Velocity Data at Structure A1500 on Interstate 55 in St. Louis, Missouri, May 2024</title>
+        <geoform>tabular digital data</geoform>
+        <serinfo>
+          <sername>U.S. Geological Survey data release</sername>
+          <issue>version 1.0</issue>
+        </serinfo>
+        <pubinfo>
+          <pubplace>Reston, VA</pubplace>
+          <publish>U.S. Geological Survey</publish>
+        </pubinfo>
+        <onlink>https://doi.org/10.5066/P14QYF7K</onlink>
+      </citeinfo>
+    </citation>
+    <descript>
+      <abstract>These data are depth-averaged velocities from an acoustic Doppler current profiler (ADCP), generated from the May 16, 2024, hydrographic and velocimetric survey of the Mississippi River near structure A1500 on Interstate 55 in St. Louis, Missouri. Velocity data were collected by the U.S. Geological Survey (USGS), in cooperation with the Missouri Department of Transportation (MoDOT), using an ADCP mounted on a vessel equipped with a differential global positioning system (DGPS). At all locations in the study area, data were collected as the vessel traversed the rivers along seven planned transect lines distributed throughout the reaches. Data were processed using the Velocity Mapping Toolbox (Parsons and others, 2013) and smoothed using neighboring nodes.
+	  
+Reference cited: Parsons, D.R., Jackson, P.R., Czuba, J.A., Engel, F.L., Rhoads, B.L., Oberg, K.A., Best, J.L., Mueller, D.S., Johnson, K.K., and Riley, J.D., 2013, Velocity Mapping Toolbox (VMT): A processing and visualization suite for moving-vessel ADCP measurements: Earth Surface Processes and Landforms, v. 38, no. 11, p. 1244-1260., https://doi.org/10.1002/esp.3367</abstract>
+      <purpose>Hydrographic and velocity data were collected along planned survey lines in the Missouri and Mississippi Rivers near St. Louis, Missouri, to capture the hydraulic and geomorphological characteristics of the rivers. These data are intended for science researchers, policy makers, and hydraulic engineers interested in assessing the condition of the channel bed and the scour countermeasures in place around the bridge foundations in the study area.</purpose>
+    </descript>
+    <timeperd>
+      <timeinfo>
+        <sngdate>
+          <caldate>20240516</caldate>
+        </sngdate>
+      </timeinfo>
+      <current>ground condition</current>
+    </timeperd>
+    <status>
+      <progress>Complete</progress>
+      <update>As needed</update>
+    </status>
+    <spdom>
+      <bounding>
+        <westbc>-90.1873</westbc>
+        <eastbc>-90.1782</eastbc>
+        <northbc>38.6205</northbc>
+        <southbc>38.6151</southbc>
+      </bounding>
+    </spdom>
+    <keywords>
+      <theme>
+        <themekt>ISO 19115 Topic Category</themekt>
+        <themekey>inlandWaters</themekey>
+        <themekey>elevation</themekey>
+        <themekey>structure</themekey>
+        <themekey>geoscientificInformation</themekey>
+        <themekey>imageryBaseMapsEarthCover</themekey>
+        <themekey>location</themekey>
+      </theme>
+      <theme>
+        <themekt>None</themekt>
+        <themekey>Water Depth</themekey>
+        <themekey>Point Cloud</themekey>
+      </theme>
+      <theme>
+        <themekt>USGS</themekt>
+        <themekey>Acoustic Doppler Current Profiler</themekey>
+        <themekey>Geology</themekey>
+        <themekey>Bathymetry</themekey>
+        <themekey>Sound Velocity</themekey>
+        <themekey>Profiles</themekey>
+      </theme>
+      <theme>
+        <themekt>Marine Realms Information Bank (MRIB) keywords</themekt>
+        <themekey>Inland Waterways</themekey>
+      </theme>
+      <theme>
+        <themekt>Alexandria</themekt>
+        <themekey>Reference Locations</themekey>
+      </theme>
+      <place>
+        <placekt>Geographic Names Information System (GNIS)</placekt>
+        <placekey>St. Louis</placekey>
+        <placekey>Mississippi River</placekey>
+        <placekey>Missouri</placekey>
+      </place>
+    </keywords>
+    <accconst>None</accconst>
+    <useconst>None</useconst>
+    <ptcontac>
+      <cntinfo>
+        <cntperp>
+          <cntper>Benjamin C. Rivers</cntper>
+          <cntorg>USGS Central Midwest Water Science Center</cntorg>
+        </cntperp>
+        <cntaddr>
+          <addrtype>mailing and physical</addrtype>
+          <address>1400 Independence Road, MS 100</address>
+          <city>Rolla</city>
+          <state>MO</state>
+          <postal>65401</postal>
+          <country>USA</country>
+        </cntaddr>
+        <cntvoice>573-578-1846</cntvoice>
+        <cntemail>brivers@usgs.gov</cntemail>
+      </cntinfo>
+    </ptcontac>
+    <browse>
+      <browsen>site-34_MississippiRiver_I-55_2024-05_DA-velocity.csv.png</browsen>
+      <browsed>Map view of the depth-averaged velocity transects on the Mississippi River near Interstate 55 in St. Louis, Missouri, May 2024. Vector arrows indicate direction of flow and the color shade ranges from blue to red, blue being lower velocities and red being higher velocities.</browsed>
+      <browset>JPG</browset>
+    </browse>
+    <datacred>Please recognize the U.S. Geological Survey (USGS) and the Missouri Department of Transportation (MoDOT) for use of these data.</datacred>
+    <secinfo>
+      <secsys>None</secsys>
+      <secclass>Unclassified</secclass>
+      <sechandl>None</sechandl>
+    </secinfo>
+    <native>Environment as of Metadata Creation: Microsoft Windows 11 Enterprise, Version 20H2; Microsoft Excel Version 2108 (Build 14326.20784)</native>
+    <crossref>
+      <citeinfo>
+        <origin>Mueller, D.S.</origin>
+        <origin>Wagner, C.R.</origin>
+        <origin>Rehmel, M.S.</origin>
+        <origin>Oberg, K.A.</origin>
+        <origin>Rainville, Francois</origin>
+        <pubdate>2013</pubdate>
+        <title>Measuring discharge with acoustic Doppler current profilers from a moving boat (ver. 2.0, March 5, 2014)</title>
+        <geoform>publication</geoform>
+        <serinfo>
+          <sername>U.S. Geological Survey Techniques and Methods</sername>
+          <issue>book 3, chap. A22</issue>
+        </serinfo>
+        <othercit>Mueller and others, 2013</othercit>
+        <onlink>http://dx.doi.org/10.3133/tm3A22</onlink>
+      </citeinfo>
+    </crossref>
+    <crossref>
+      <citeinfo>
+        <origin>Parsons, D.R.</origin>
+        <origin>Jackson, P.R.</origin>
+        <origin>Czuba, J.A.</origin>
+        <origin>Engel, F.L.</origin>
+        <origin>Rhoads, B.L.</origin>
+        <origin>Oberg, K.A.</origin>
+        <origin>Best, J.L.</origin>
+        <origin>Mueller, D.S.</origin>
+        <origin>Johnson, K.K.</origin>
+        <origin>Riley, J.D.</origin>
+        <pubdate>2013</pubdate>
+        <title>Velocity Mapping Toolbox (VMT): A processing and visualization suite for moving-vessel ADCP measurements</title>
+        <geoform>publication</geoform>
+        <serinfo>
+          <sername>Earth Surface Processes and Landforms</sername>
+          <issue>38: 1244–1260</issue>
+        </serinfo>
+        <othercit>Parsons and others, 2013</othercit>
+        <onlink>http://onlinelibrary.wiley.com/doi/10.1002/esp.3367/epdf</onlink>
+      </citeinfo>
+    </crossref>
+    <crossref>
+      <citeinfo>
+        <origin>Teledyne Marine</origin>
+        <pubdate>200702</pubdate>
+        <title>WinRiver II Software User's Guide</title>
+        <geoform>publication</geoform>
+        <serinfo>
+          <sername>Software User's Guide</sername>
+          <issue>P/N 957-6231-00</issue>
+        </serinfo>
+        <pubinfo>
+          <pubplace>Poway, Calif.</pubplace>
+          <publish>Teledyne Marine, Inc.</publish>
+        </pubinfo>
+        <othercit>Teledyne Marine, 2007</othercit>
+        <onlink>https://www.teledynemarine.com/en-us/support/SiteAssets/RDI/Manuals%20and%20Guides/WinRiver%20II/WinRiver%20II_User_Guide.pdf</onlink>
+      </citeinfo>
+    </crossref>
+  </idinfo>
+  <dataqual>
+    <attracc>
+      <attraccr>Procedures in Mueller and others (2013) were followed to provide quality assurance of velocity data. Acoustic Doppler current profiler (ADCP) draft, instrument tests, beam checks, and calibrations of the ADCP compass were executed at each site. During surveying, the boat was operated at a speed near or less than the water speed.</attraccr>
+    </attracc>
+    <logic>Field procedures described in Mueller and others (2013) were followed during the collection of velocity data. Quality assurance procedures completed at the beginning of each survey day included syncing the internal ADCP clock with the GPS, performing instrument diagnostic checks, and calibrating the internal ADCP compass. WinRiver II (Teledyne Marine, 2007) was used to set the ADCP configuration parameters, such as magnetic variation, bin size, and water mode. Compass calibration procedures required rotating the boat and typically were executed in calm water to minimize pitch and roll changes. A moving-bed condition was expected to exist at the site, so a moving-bed loop test was conducted at each survey site. The position of the ADCP was determined using a differential GPS (DGPS) receiver.</logic>
+    <complete>Velocity data were recorded in WinRiver II (Teledyne Marine, 2007) as a measurement file, which records all transect data, configuration information, and quality assurance and quality control data. Velocity data were collected in both directions along each of seven velocity transect lines. The moving-bed loop test was conducted at one of the first transect lines, and both directions were recorded to a single data file. For the remaining six transect lines, each direction was recorded to a separate file. A velocity data file was started, the distance from the boat to the edge of water (the "edge distance") at the near bank was recorded, and the boat operator would navigate along the planned transect line to the opposite end at speed at or near the water speed, avoiding sharp changes in speed or direction. At the opposite end of the transect line, data recording was stopped and the edge distance at that bank was recorded. A new velocity data file was then started, the edge distance was recorded, and the boat was navigated back to the transect start point along the planned transect line, again avoiding sharp changes in speed or direction. Upon reaching the start point of the transect line, data recording was stopped, the edge distance was recorded, and the boat would move to the next planned transect line to repeat the process.</complete>
+    <posacc>
+      <horizpa>
+        <horizpar>A formal accuracy assessment of the horizontal positional information in the data set has not been conducted.</horizpar>
+      </horizpa>
+      <vertacc>
+        <vertaccr>A formal accuracy assessment of the vertical positional information in the data set has either not been conducted or is not applicable.</vertaccr>
+      </vertacc>
+    </posacc>
+    <lineage>
+      <procstep>
+        <procdesc>Velocity data were collected using a Teledyne Marine Rio Grande ADCP operating at 600 kilohertz (kHz), at 0.5-meter vertical increments, or “bins,” throughout the water column. WinRiver II was the data collection software used to process the real-time ADCP depth, velocity, and discharge data and interface with the DGPS data stream (Teledyne Marine, 2007).</procdesc>
+        <procdate>20240516</procdate>
+      </procstep>
+      <procstep>
+        <procdesc>Data were processed using the Velocity Mapping Toolbox (VMT, v. 4.09) (Parsons and others, 2013) to produce depth-averaged velocities at a 2-meter horizontal spacing, and then smoothed using the neighboring node on either side to give the average smoothed velocity for a 4-meter horizontal spacing. Data were then exported to Excel from VMT.</procdesc>
+        <procdate>20240606</procdate>
+      </procstep>
+      <procstep>
+        <procdesc>Data exported from VMT (Parsons and others, 2013) as an Excel spreadsheet were reviewed, and the smoothed, depth-averaged vector information for all seven transect lines was output to a single comma-delimited attribute file of the vectors.</procdesc>
+        <procdate>20260817</procdate>
+      </procstep>
+      <procstep>
+        <procdesc>The metadata was created.</procdesc>
+        <procdate>20260817</procdate>
+      </procstep>
+    </lineage>
+  </dataqual>
+  <spdoinfo>
+    <direct>Point</direct>
+    <ptvctinf>
+      <sdtsterm>
+        <sdtstype>Entity point</sdtstype>
+        <ptvctcnt>1639</ptvctcnt>
+      </sdtsterm>
+    </ptvctinf>
+  </spdoinfo>
+  <spref>
+    <horizsys>
+      <planar>
+        <mapproj>
+          <mapprojn>NAD83(NSRS2007) / UTM zone 15N</mapprojn>
+          <transmer>
+            <sfctrmer>0.9996</sfctrmer>
+            <longcm>-93.0</longcm>
+            <latprjo>0.0</latprjo>
+            <feast>500000.0</feast>
+            <fnorth>0.0</fnorth>
+          </transmer>
+        </mapproj>
+        <planci>
+          <plance>coordinate pair</plance>
+          <coordrep>
+            <absres>0.1</absres>
+            <ordres>0.1</ordres>
+          </coordrep>
+          <plandu>meters</plandu>
+        </planci>
+      </planar>
+      <geodetic>
+        <horizdn>World Geodetic System 1984 (WGS 84)</horizdn>
+        <ellips>WGS_1984</ellips>
+        <semiaxis>6378137.0</semiaxis>
+        <denflat>298.257223563</denflat>
+      </geodetic>
+    </horizsys>
+  </spref>
+  <eainfo>
+    <detailed>
+      <enttyp>
+        <enttypl>site-34_MississippiRiver_I-55_2024-05_DA-velocity.csv</enttypl>
+        <enttypd>Comma-delimited table containing attribute information associated with the data set for site 34 on the Mississippi River near structures A1500 on Interstate 55 in St. Louis, Missouri.</enttypd>
+        <enttypds>Producer defined</enttypds>
+      </enttyp>
+      <attr>
+        <attrlabl>UTM Easting (WGS84), in meters</attrlabl>
+        <attrdef>UTM Easting of the averaged point, in meters, WGS 1984 datum.</attrdef>
+        <attrdefs>Parsons and others, 2013</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>745013.9</rdommin>
+            <rdommax>745556.6</rdommax>
+            <attrunit>meters</attrunit>
+            <attrmres>0.1</attrmres>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>UTM Northing (WGS84), in meters</attrlabl>
+        <attrdef>UTM Northing of the averaged point, in meters, WGS 1984 datum.</attrdef>
+        <attrdefs>Parsons and others, 2013</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>4277834.5</rdommin>
+            <rdommax>4278433.5</rdommax>
+            <attrunit>meters</attrunit>
+            <attrmres>0.1</attrmres>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>Distance, in meters</attrlabl>
+        <attrdef>Distance along VMT transect, in meters</attrdef>
+        <attrdefs>Parsons and others, 2013</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>2</rdommin>
+            <rdommax>546</rdommax>
+            <attrunit>meters</attrunit>
+            <attrmres>1</attrmres>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>EastDAV_cms_dpthrng_0_to_Infm</attrlabl>
+        <attrdef>Depth-averaged velocity (east component), in centimeters per second, "dpthrng_0_to_Infm" representing depth-averaging over the entire depth at that point. Negative values represent non-east (western) flow.</attrdef>
+        <attrdefs>Parsons and others, 2013</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-179.2</rdommin>
+            <rdommax>8.7</rdommax>
+            <attrunit>cm/s</attrunit>
+            <attrmres>0.1</attrmres>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>NorthDAV_cms_dpthrng_0_to_Infm</attrlabl>
+        <attrdef>Depth-averaged velocity (north component), in centimeters per second, "dpthrng_0_to_Infm" representing depth-averaging over the entire depth at that point. Negative values represent non-north (southern) flow.</attrdef>
+        <attrdefs>Parsons and others, 2013</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-221.9</rdommin>
+            <rdommax>-37.8</rdommax>
+            <attrunit>cm/s</attrunit>
+            <attrmres>0.1</attrmres>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>Velocity magnitude, in cm/s</attrlabl>
+        <attrdef>Depth-averaged velocity magnitude, in centimeters per second</attrdef>
+        <attrdefs>Parsons and others, 2013</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>44.7</rdommin>
+            <rdommax>234.5</rdommax>
+            <attrunit>cm/s</attrunit>
+            <attrmres>0.1</attrmres>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>Velocity direction, in deg. from true north</attrlabl>
+        <attrdef>Depth-averaged velocity direction, in degrees from true north</attrdef>
+        <attrdefs>Parsons and others, 2013</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>176.4</rdommin>
+            <rdommax>238.4</rdommax>
+            <attrunit>degrees</attrunit>
+            <attrmres>0.1</attrmres>
+          </rdom>
+        </attrdomv>
+      </attr>
+    </detailed>
+  </eainfo>
+  <distinfo>
+    <distrib>
+      <cntinfo>
+        <cntorgp>
+          <cntorg>U.S. Geological Survey - ScienceBase</cntorg>
+        </cntorgp>
+        <cntaddr>
+          <addrtype>mailing and physical</addrtype>
+          <address>Denver Federal Center, Building 810, Mail Stop 302</address>
+          <city>Denver</city>
+          <state>CO</state>
+          <postal>80225</postal>
+          <country>USA</country>
+        </cntaddr>
+        <cntvoice>1-888-275-8747</cntvoice>
+        <cntemail>sciencebase@usgs.gov</cntemail>
+      </cntinfo>
+    </distrib>
+    <distliab>Unless otherwise stated, all data, metadata and related materials are considered to satisfy the quality standards relative to the purpose for which the data were collected. Although these data and associated metadata have been reviewed for accuracy and completeness and approved for release by the U.S. Geological Survey (USGS), no warranty expressed or implied is made regarding the display or utility of the data for other purposes, nor on all computer systems, nor shall the act of distribution constitute any such warranty. Any use of trade, firm, or product names is for descriptive purposes only and does not imply endorsement by the U.S. Government. The names mentioned in this document may be trademarks or registered trademarks of their respective trademark owners.</distliab>
+    <stdorder>
+      <digform><digtinfo>
+          <formname>ZIP</formname>
+          <formvern>WinZip 24.0</formvern>
+          <formcont>This WinZip file contains the ASCII XYZ point file and ASCII velocity data file, as well as the associated metadata files and thumbnails.</formcont>
+        </digtinfo>
+        <digtopt><onlinopt><computer><networka><networkr>https://doi.org/10.5066/P14QYF7K</networkr></networka></computer></onlinopt></digtopt></digform>
+      <fees>None. This dataset is provided by USGS as a public service.</fees>
+    </stdorder>
+  </distinfo>
+  <metainfo>
+    <metd>20260922</metd>
+    <metc>
+      <cntinfo>
+        <cntperp>
+          <cntper>Benjamin C. Rivers</cntper>
+          <cntorg>U.S. Geological Survey - Central Midwest Water Science Center</cntorg>
+        </cntperp>
+        <cntpos>Physical Scientist</cntpos>
+        <cntaddr>
+          <addrtype>mailing address</addrtype>
+          <address>1400 Independence Rd, MS 100</address>
+          <city>Rolla</city>
+          <state>MO</state>
+          <postal>65401</postal>
+          <country>US</country>
+        </cntaddr>
+        <cntvoice>573-578-1846</cntvoice>
+        <cntemail>brivers@usgs.gov</cntemail>
+      </cntinfo>
+    </metc>
+    <metstdn>FGDC Content Standard for Digital Geospatial Metadata</metstdn>
+    <metstdv>FGDC-STD-001-1998</metstdv>
+  </metainfo>
+</metadata>

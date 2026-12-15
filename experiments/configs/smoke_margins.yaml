@@ -1,0 +1,4 @@
+# Local smoke test (1 case): joint plan + certificates + outer bound + sequential + blind
+fixed: {approach_L: 6.0, exit_L: 4.0, ds: 15.0, sequential: true, blind: true, outer_bound: true,
+        delta_plan_deg: 20.0, starts: [geo, geo_crab, sim]}
+grid: {vessel: [gms], D_L: [3.0], off_L: [0.5], width_B: [5.0], Vc: [1.5], direction: [1], oblique_deg: [15.0]}

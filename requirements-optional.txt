@@ -1,0 +1,4 @@
+# Optional: reference implementation used only by one cross-check test of the inland-vessel model
+# (MIT licence). Installed by scripts/setup_env.sh if git and network access are available; the
+# test is skipped otherwise.
+pymaneuvering @ git+https://github.com/nikpau/pymaneuvering@fa732c558b6d2cbfced5583c60969140bfe4a630

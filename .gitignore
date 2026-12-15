@@ -1,0 +1,22 @@
+# environment and generated content
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+results/
+# third-party clones and downloaded papers (not redistributed)
+external/
+papers/
+# data: everything is ignored except the bundled input files listed in data/bundled_manifest.json
+/data/**
+!/data/**/
+!/data/README.md
+!/data/bundled_manifest.json
+!/data/ienc/U37UM155/x/ENC_ROOT/U37UM155/U37UM155.000
+!/data/ienc/U37UM155/x/ENC_ROOT/U37UM155/U37UM155.001
+!/data/ienc/U37UM155/x/ENC_ROOT/U37UM155/CATALOG.031
+!/data/ienc/U37UM155/x/ENC_ROOT/U37UM155/README.TXT
+!/data/usgs_stl_2024/site34/site-34_MississippiRiver_I-55_2024-05/site-34_MississippiRiver_I-55_2024-05_DA-velocity.csv
+!/data/usgs_stl_2024/site34/site-34_MississippiRiver_I-55_2024-05/site-34_MississippiRiver_I-55_2024-05_DA-velocity.xml
+!/data/usgs_stl_2020/site34/site-34_MississippiRiver_I-55_2020-08_DA-velocity.csv
+!/data/usgs_stl_2020/site34/site-34_MississippiRiver_I-55_2020-08_DA-velocity.xml

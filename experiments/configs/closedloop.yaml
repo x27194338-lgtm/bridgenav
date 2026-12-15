@@ -1,0 +1,22 @@
+# Closed-loop Monte Carlo comparison: 2 vessels x 16 scenarios x 9 methods = 288 cases.
+# Horizon study: RH-2L / RH-4L / RH-8L vs OURS-RH (identical planner, tracker, replanning period
+# 1.5 L, warm starts and multi-start; only the look-ahead differs). Current knowledge: OURS-RH vs
+# BLIND-RH (replanning) and OURS vs BLIND (plan once).
+fixed:
+  n_mc: 50              # Monte Carlo runs per case (plan-once / path-following methods)
+  n_mc_rh: 10           # Monte Carlo runs for replanning methods (OURS-RH, BLIND-RH, RH-*)
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  uncertainty: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 300.0}
+grid:
+  vessel: [gms, kvlcc2]
+  D_L: [2.0, 4.0]
+  off_L: [0.5]
+  width_B: [5.0]
+  Vc: [1.0, 2.0]
+  direction: [1, -1]
+  oblique_deg: [0.0, 15.0]
+  method: [CL-ILOS, OURS, OURS-LOS, BLIND, BLIND-RH, OURS-RH, RH-2L, RH-4L, RH-8L]

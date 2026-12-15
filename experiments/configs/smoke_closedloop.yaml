@@ -1,0 +1,4 @@
+# Local smoke test: every method, 1 Monte Carlo run each (+ the nominal run)
+fixed: {n_mc: 1, n_mc_rh: 1, approach_L: 6.0, exit_L: 4.0, ds: 15.0}
+grid: {vessel: [gms], D_L: [3.0], off_L: [0.5], width_B: [5.0], Vc: [1.5], direction: [1], oblique_deg: [15.0],
+       method: [CL-ILOS, OURS, OURS-LOS, BLIND, BLIND-RH, OURS-RH, RH-2L, RH-4L, RH-8L]}

@@ -1,0 +1,42 @@
+{
+ "data/ienc/U37UM155/x/ENC_ROOT/U37UM155/U37UM155.000": {
+  "sha256": "d60137c53bae010a84c43d419366877d546136f08bf4ebe17b6d85cfb811bd92",
+  "bytes": 6392331,
+  "description": "USACE Inland ENC cell U37UM155 (Upper Mississippi, St. Louis harbour), edition 102, base cell"
+ },
+ "data/ienc/U37UM155/x/ENC_ROOT/U37UM155/U37UM155.001": {
+  "sha256": "a7b4e9dfbeb1dd438ecc468f74bbb120ab1c3081a4f147ecdb086035639b79d2",
+  "bytes": 7928,
+  "description": "USACE Inland ENC cell U37UM155, update 1 (issue date 2026-12-01; applied automatically by GDAL)"
+ },
+ "data/ienc/U37UM155/x/ENC_ROOT/U37UM155/CATALOG.031": {
+  "sha256": "7f50ea06a372fdb839477a5ccd1020bb7fefb9cfc98ed86f9cedf8d152c9a40e",
+  "bytes": 1887,
+  "description": "S-57 exchange-set catalogue of U37UM155"
+ },
+ "data/ienc/U37UM155/x/ENC_ROOT/U37UM155/README.TXT": {
+  "sha256": "04744f6a25a00fd7db15d0e965b9ebca612cf3028aa13e289545c7903ec752de",
+  "bytes": 146,
+  "description": "USACE README of U37UM155"
+ },
+ "data/usgs_stl_2024/site34/site-34_MississippiRiver_I-55_2024-05/site-34_MississippiRiver_I-55_2024-05_DA-velocity.csv": {
+  "sha256": "00d5644f3c1d62076a28dabe221412a04f7038f636b0f3d5e755d9757a69f200",
+  "bytes": 83211,
+  "description": "USGS depth-averaged ADCP velocity, I-55 (Poplar Street) bridge, May 2024, doi:10.5066/P14QYF7K"
+ },
+ "data/usgs_stl_2024/site34/site-34_MississippiRiver_I-55_2024-05/site-34_MississippiRiver_I-55_2024-05_DA-velocity.xml": {
+  "sha256": "3cf63cfb124348ca910258195395f8a152b93ebd19a8ca4c18f3896b1e662878",
+  "bytes": 20142,
+  "description": "FGDC metadata of the 2024 velocity file"
+ },
+ "data/usgs_stl_2020/site34/site-34_MississippiRiver_I-55_2020-08_DA-velocity.csv": {
+  "sha256": "d66299e0b4f9278237bf7f3014f61fb31f3e95bfe843ce2a4b939ba67cde9a3a",
+  "bytes": 77357,
+  "description": "USGS depth-averaged ADCP velocity, I-55 (Poplar Street) bridge, August 2020, doi:10.5066/P9F04JC5"
+ },
+ "data/usgs_stl_2020/site34/site-34_MississippiRiver_I-55_2020-08_DA-velocity.xml": {
+  "sha256": "b84b837d14a3fe9ceeb06dfebcafe4b7ce40604dceb17e450909caf4d48b192d",
+  "bytes": 18746,
+  "description": "FGDC metadata of the 2020 velocity file"
+ }
+}

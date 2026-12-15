@@ -1,0 +1,3 @@
+# Local smoke test of the real case (plan + certificate + outer bound; 1 Monte Carlo run)
+fixed: {vessel: gms, depth: 10.0, n_mc: 1, n_mc_rh: 0, ds: 15.0, outer_bound: true}
+grid: {survey: ["2024"], scale: [1.0], direction: [1], method: [SAIL-ILOS, OURS]}

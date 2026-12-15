@@ -1,0 +1,3 @@
+# Local smoke test of full-horizon replanning on the real case (nominal run only, 3 replans)
+fixed: {vessel: gms, depth: 10.0, n_mc: 0, n_mc_rh: 0, ds: 15.0, rh_kw: {replan_every: 1100.0}}
+grid: {survey: ["2024"], scale: [1.0], direction: [1], method: [OURS-RH]}
