@@ -1,0 +1,77 @@
+\section{Theory: what a current does to a passage through consecutive openings}\label{sec:theory}
+
+\subsection{Galilean decomposition}
+Write the planar motion of the ship as $\dot{\boldsymbol p}=\boldsymbol R(\psi)\boldsymbol\nu$, $\dot\psi=r$, with $\boldsymbol\nu=(u_g,v_g)$ the velocity over ground in body axes, and let $\boldsymbol\nu_r=\boldsymbol\nu-\boldsymbol R(\psi)^\top\boldsymbol V_c$ be the water-relative velocity. Hydrodynamic and control forces depend on $(\boldsymbol\nu_r,r,\delta)$ only.
+
+\begin{proposition}[Galilean decomposition]\label{prop:galilean}
+Let the current $\boldsymbol V_c$ be uniform and constant. For every rudder history $\delta(\cdot)$ and initial state, the water-relative velocities $(u_r(t),v_r(t),r(t))$ and the heading $\psi(t)$ coincide with those in still water from the same initial water-relative state, and the ground position is
+\begin{equation}
+\boldsymbol p(t)=\boldsymbol p_w(t)+\boldsymbol V_c\,t ,\label{eq:galilean}
+\end{equation}
+where $\boldsymbol p_w$ is the still-water trajectory.
+\end{proposition}
+The proof (\ref{app:proofs}) uses the fact that, in a constant irrotational current, the rigid-body inertial and Coriolis terms written in $\boldsymbol\nu$ equal those written in $\boldsymbol\nu_r$ \citep[Property~8.1]{fossen2011}; in our implementation the only current term in the equations is the encountered-current acceleration $\boldsymbol R^\top(\nabla\boldsymbol V_c)\dot{\boldsymbol p}$, which vanishes identically in a uniform current.
+
+\begin{corollary}[Moving gates and time compression]\label{cor:time}
+Passing fixed openings in a uniform current is the same problem as passing openings that drift with velocity $-\boldsymbol V_c$ in still water. Manoeuvre durations do not depend on the current, but the time between two openings a distance $D$ apart is $D/U_g$ with $U_g=U+U_c$: a following current compresses it, an opposing current dilates it.
+\end{corollary}
+
+\subsection{Crab decomposition}
+Let the water-relative velocity have magnitude $U$ and direction $\alpha$ relative to the channel axis, let $\beta_w$ be the hydrodynamic drift angle (so that $\psi=\alpha+\beta_w$), and let $(U_c,V_x)$ be the along- and cross-channel components of the current. The ground course $\chi$ and the hull-to-track skew $\beta_g=\psi-\chi$ satisfy
+\begin{equation}
+\tan\chi=\frac{U\sin\alpha+V_x}{U\cos\alpha+U_c}.\label{eq:course}
+\end{equation}
+
+\begin{proposition}[Crab decomposition]\label{prop:crab}
+To first order in the angles $\alpha,\chi,\beta_w$ and in $V_x/U$, and exactly in $U_c/U$,
+\begin{equation}
+\beta_g\;=\;\underbrace{\beta_w}_{\text{hydrodynamic drift}}\;+\;\underbrace{\frac{U_c}{U}\,\chi}_{\text{repositioning crab}}\;-\;\underbrace{\frac{V_x}{U}}_{\text{static crab}} .\label{eq:crab}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Linearising \eqref{eq:course} in $\alpha$ and $V_x$ gives $\chi=(U\alpha+V_x)/(U+U_c)$, hence $\alpha=(\chi U_g-V_x)/U$ and $\beta_g=\beta_w+\alpha-\chi=\beta_w+\chi U_c/U-V_x/U$.
+\end{proof}
+
+The hull crossing the axis of an opening on a straight course $\chi$ occupies a lateral width
+\begin{equation}
+w=\frac{B\cos\beta_g+L|\sin\beta_g|}{\cos\chi}\;\approx\;B+L|\beta_g| ,\label{eq:width}
+\end{equation}
+so every degree of skew costs $L$ times its value in radians of the opening. The static crab is the term in code formulas such as $B+L\sin\beta$ \citep{gb50139,pianc2019wg141}. The repositioning crab is new in this context: in an along-channel current \emph{of either sign}, a ship whose ground track is oblique to the channel---as it is while it shifts laterally between two openings---is skewed against its track by $(U_c/U)\chi$. In still water an oblique crossing is cheap (it costs $B(1/\cos\chi-1)$ plus any turning drift); in a current it costs about $L|U_c/U||\chi|$. For the GMS ($L/B=11$) at $|U_c/U|=0.5$ and $\chi=10^\circ$ the repositioning crab is $5^\circ$ and consumes 9~m of a 38~m opening (Fig.~\ref{fig:crab_schematic}).
+
+\begin{figure}[t]
+\centering
+\maybefig{fig_theory}{\linewidth}
+\caption{(a) Galilean decomposition, computed with the GMS model: one lane change in still water (blue) and the same manoeuvre in a following current of 1~m/s (orange), obtained by translating the still-water positions by $\boldsymbol V_c t$; dots every 60~s mark equal times. The current stretches the manoeuvre over more channel, i.e.\ it compresses the time available per unit of channel. (b) Crab decomposition at an opening: water-relative velocity $U$ at angle $\alpha$, current $(U_c,V_x)$, ground course $\chi$, heading $\psi$; the hull-to-track skew $\beta_g=\psi-\chi$ widens the swept path to $B\cos\beta_g+L|\sin\beta_g|$.}\label{fig:crab_schematic}
+\end{figure}
+
+\subsection{Consequences}\label{sec:consequences}
+The two propositions turn the effect of a current on consecutive openings into four testable statements.
+
+\paragraph{T1 -- Asymmetry}
+A following current leaves less time for the same lateral shift (Corollary~\ref{cor:time}), so the ship must cross the openings more obliquely or yawing; Proposition~\ref{prop:crab} makes oblique crossings in a current expensive. Both effects work against downbound passages. An opposing current adds time, which allows straight crossings and therefore avoids the crab.
+
+\paragraph{T2 -- Time-compression law (straight-crossing regime)}
+If the still-water optimum crosses both openings essentially straight, the same water-frame manoeuvre in a current also crosses them straight; only its timing relative to the openings changes. Between the moment the stern leaves the first opening and the moment the bow reaches the second, the ship manoeuvres freely over a distance $D-(L+p)$ for a time $(D-L-p)/U_g$. Requiring this time to equal its still-water value gives
+\begin{equation}
+D_q(U_c)\;\approx\;L+p+U_g\,\tau_q(\Delta,W),\qquad \tau_q=\frac{D_q(0)-L-p}{U},\label{eq:timelaw}
+\end{equation}
+with a repositioning time $\tau_q$ that depends on the offset, on the opening width and on the ship, but not on the current. Equation~\eqref{eq:timelaw} is approximate: the ship also manoeuvres partly inside the openings, where the pier length and the hull length do not scale with $U_g$.
+
+\paragraph{T3 -- Corner-cutting regime}
+Where the opening is wide compared with the hull's swept width, the still-water optimum saves time by crossing the openings obliquely. In a current this is penalised by the repositioning crab, the ship has to complete more of its lateral shift before the openings, and $D_q$ grows faster than $U_g$. The error of \eqref{eq:timelaw} should therefore grow with the crossing angle of the still-water optimum.
+
+\paragraph{T3 quantified -- refined law}
+In the corner-cutting regime the still-water optimum crosses the openings at an angle $\chi_0$. In a current these crossings must become straight, so a heading change of about $\chi_0$ at each opening has to be completed before the ship enters it; at the steady turning rate $r_{ss}$ (Table~\ref{tab:vessels}) this takes about $\chi_0/r_{ss}$ per opening, and the current converts the extra time into channel length:
+\begin{equation}
+D_q(U_c)\;\approx\;D_q(0)+U_c\Big(\tau_q+\frac{2\chi_0}{r_{ss}}\Big),\qquad U_c>0 .\label{eq:refined}
+\end{equation}
+For $\chi_0\to0$ this reduces to \eqref{eq:timelaw}. We formulated \eqref{eq:refined} after inspecting one configuration ($\Delta=0.5L$, $W=4B$) and test it on the ten other configurations of experiment E1 (Section~\ref{sec:results}).
+
+\paragraph{T4 -- Look-ahead}
+A navigator that accounts for the second opening only once it is within a distance $H$ ahead has $H/U_g$ of time to reposition. Distance horizons that suffice upbound or in still water fail downbound; a horizon specified as a time $T_h$ (distance $U_gT_h$) should perform uniformly across currents once $T_h$ exceeds the repositioning time.
+
+\paragraph{Initial hypothesis that the experiments refuted}
+We initially expected the margin to peak at an intermediate opposing current, because the repositioning crab grows with $|U_c|$ for either sign. Section~\ref{sec:results} shows a monotone increase instead: the extra time lets the ship cross straight, so the crab term in \eqref{eq:crab} is not activated. T1 is formulated accordingly.
+
+\paragraph{Design rules in this light}
+The Chinese rule ``fleet length plus five minutes of downstream travel'' \citep{gb50139} has the structure of \eqref{eq:timelaw} with a fixed $\tau=300$~s; Proposition~\ref{prop:galilean} explains why a time, and not a length, is the right measure of spacing, but $\tau_q$ should depend on the offset, the opening width and the ship. Length-only rules \citep{rvw2020} lack the dependence on ground speed. Aligning the spans, the alternative offered by the codes, removes the offset but not a change of cross-flow between the bridges: the heading must then change by the difference of the static crabs, which also takes time.

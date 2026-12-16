@@ -1,0 +1,53 @@
+\section{Problem statement}\label{sec:problem}
+
+\subsection{Vessels}
+We use two hull models with published coefficients (Table~\ref{tab:vessels}). The \emph{GMS} is an inland motor vessel ($L=105$~m, $B=9.5$~m, draught 2.8~m) described by the Abkowitz-type model of \citet{yang2024gms} in water of depth $h=10$~m ($h/T=3.6$); our implementation reproduces the reference implementation \citep{pymaneuvering} to a relative difference of $3\times10^{-12}$. The second hull is the KVLCC2 tanker form described by the MMG standard method \citep{yasukawa2015mmg}, scaled to $L=200$~m ($B=36.3$~m) at 4~m/s in deep water; it reproduces the published turning indices (advance $3.59L$ vs. $3.62L$, tactical diameter $3.58L$ vs. $3.71L$ for $35^\circ$ rudder). The two hulls differ in form, scale and agility and serve to test that the theory is not specific to one ship. The propeller runs at constant revolutions; the rudder has a physical limit of $35^\circ$, of which $\pm20^\circ$ are used for planning (the remainder is a reserve for feedback), and rate limits of $5^\circ$/s (GMS) and $2.32^\circ$/s (KVLCC2). Water-relative surge and sway velocities and the yaw rate are $(u,v,r)$, the heading is $\psi$.
+
+\begin{table}[t]
+\centering
+\caption{Vessel models and manoeuvring indices at $20^\circ$ rudder in still water (computed).}\label{tab:vessels}
+\begin{tabular}{lcc}
+\toprule
+ & GMS inland ship & KVLCC2-form ship \\
+\midrule
+Model & Abkowitz \citep{yang2024gms} & MMG \citep{yasukawa2015mmg} \\
+$L\times B$ [m] & $105\times9.5$ & $200\times36.3$ \\
+Speed through water $U$ [m/s] & 2.78 & 4.0 \\
+Water depth & 10 m ($h/T=3.6$) & deep \\
+Steady turning rate $r_{ss}$ at $20^\circ$ & \GMSrss$^\circ$/s & \KVrss$^\circ$/s \\
+Steady turning radius $R$ at $20^\circ$ & \GMSR{}~m ($\GMSRL L$) & \KVR{}~m ($\KVRL L$) \\
+Yaw time constant $T$ (step response) & \GMST{}~s & \KVT{}~s \\
+Speed loss in the steady turn & \GMSloss\% & \KVloss\% \\
+Min.\ time to shift by $0.5L$ and return to straight motion, $t_S$ & \GMStS{}~s & \KVtS{}~s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Waterway, openings and hull}
+A reach is described in path coordinates $(s,n)$ along a reference line (the straight channel axis in the synthetic cases, the charted sailing line at St.~Louis). An opening (gate) is the clear span between two piers; piers and the closures between piers and banks are convex polygons, and the banks are lines or the charted land. The hull footprint is the $L\times B$ rectangle, which contains every hull of that length and beam, so that clearances computed with it are conservative. The synthetic scenes (Fig.~\ref{fig:scene}) contain two bridges whose axes are a distance $D$ apart, with openings of clear width $W$ whose centres are offset laterally by $\Delta$; piers are 12~m wide and $p=25$~m long, the approach is $6L$ and the exit $4L$ long.
+
+\begin{figure}[t]
+\centering
+\maybefig{fig_scene}{\linewidth}
+\caption{Synthetic two-bridge scene: openings of clear width $W$ between $12\times25$~m piers, bridge axes a distance $D$ apart, opening centres offset by $\Delta$, hull footprint $L\times B$ (drawn to scale for the GMS, $D=3L$, $\Delta=0.5L$, $W=4B$).}\label{fig:scene}
+\end{figure}
+
+\subsection{Current fields}
+The synthetic cases use a uniform along-channel current $U_c$ ($U_c>0$: following, i.e.\ downbound; $U_c<0$: opposing, upbound) and, in one experiment, a cross-flow component confined to a zone around the second bridge. At St.~Louis the depth-averaged velocities measured on seven ADCP transects at the Poplar Street bridge \citep{huizinga2017data,huizinga2022data,rivers2026data} are projected onto the sailing line and represented by along- and cross-path components that vary smoothly along the reach (hat functions in $s$) and across it (Gaussian basis in $n$); the same field is used, without approximation, by the planner and by the simulator. Ground speed along the channel is $U_g=U+U_c$ to first order.
+
+\subsection{Navigability margin}
+\begin{definition}[Navigability margin]
+For a vessel, a reach and a current field, the navigability margin is
+\begin{equation}
+m^\star=\sup_{\delta(\cdot)\in\mathcal{A}}\ \min_{t\in[0,t_f]}\ \min_{j}\ \operatorname{sd}\big(\mathcal{H}(t),\mathcal{O}_j\big),\label{eq:margin}
+\end{equation}
+where $\mathcal{H}(t)$ is the hull footprint, $\mathcal{O}_j$ are the piers and closures, $\operatorname{sd}$ is the signed distance, and $\mathcal{A}$ is the set of rudder histories with $|\delta|\le20^\circ$ and the rate limit whose trajectories keep at least 5~m from the banks, progress along the reach and keep the heading within $60^\circ$ of the reach direction.
+\end{definition}
+$m^\star$ is a property of the ship, the waterway and the current, independent of any controller. A positive $m^\star$ means that some manoeuvre passes with that clearance; any particular controller, pilot or planner achieves at most $m^\star$. As reference we use the margin of a straight, crabbed crossing of a single opening,
+\begin{equation}
+m_0=\tfrac12\big(W-B\cos\psi_c-L|\sin\psi_c|\big),\qquad \sin\psi_c=-V_x/U,\label{eq:m0}
+\end{equation}
+where $V_x$ is the cross-flow at the opening ($m_0=(W-B)/2$ without cross-flow), and the margin ratio $m^\star/m_0$. The \emph{required spacing} for a fraction $q$ of the single-opening margin is
+\begin{equation}
+D_q=\inf\{D:\ m^\star(D)\ge q\,m_0\}.\label{eq:Dq}
+\end{equation}

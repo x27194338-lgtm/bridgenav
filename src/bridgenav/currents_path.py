@@ -16,6 +16,20 @@ from .currents import CaCurrent
 from .pathref import RefPath
 
 
+def _robust_project(path, x, y, s_prev, window=300.0, accept=250.0):
+    """Projection with a warm start that cannot get stuck: the windowed search around the
+    previous arc length is accepted only if its result lies well inside the window; otherwise
+    (first call, or a query far from the previous one) the search is global.
+    v2 fix (2026-12-16): the windowed search alone returned points of the wrong part of the path
+    for queries more than ~300 m (along the path) from the previous one - e.g. the first steps of
+    a new simulation started after a previous run had ended at the other end of the reach."""
+    if s_prev is not None:
+        s, n = path.project(x, y, s_hint=s_prev, window=window)
+        if abs(s - s_prev) <= accept:
+            return s, n
+    return path.project(x, y)
+
+
 class PathGridCurrent(CaCurrent):
     def __init__(self, path: RefPath, s_knots, n_knots, VT, VN, scale=1.0):
         self.path = path
@@ -38,7 +52,7 @@ class PathGridCurrent(CaCurrent):
 
     # ---- simulator: evaluation from earth coordinates (NumPy) ----
     def _sn(self, x, y):
-        s, n = self.path.project(x, y, s_hint=self._s_prev, window=300.0 if self._s_prev is not None else None)
+        s, n = _robust_project(self.path, x, y, self._s_prev)
         self._s_prev = s
         return s, n
 
@@ -166,7 +180,7 @@ class GaussBasisPathCurrent(CaCurrent):
         return vt * ca.cos(theta) - vn * ca.sin(theta), vt * ca.sin(theta) + vn * ca.cos(theta)
 
     def velocity(self, x, y):
-        s, n = self.path.project(x, y, s_hint=self._s_prev, window=300.0 if self._s_prev is not None else None)
+        s, n = _robust_project(self.path, x, y, self._s_prev)
         self._s_prev = s
         vt, vn = self._profiles(s, n, np)
         _, _, th, _ = self.path.eval(s)
@@ -177,8 +191,7 @@ class GaussBasisPathCurrent(CaCurrent):
         (hat-function s-derivatives, Gaussian n-derivatives, rotating path frame). A finite
         difference of the projected field (the previous implementation) differs by ~1e-7 in the
         accelerations, which the heading-neutral open-loop dynamics integrate to ~1 deg over 3 km."""
-        s, n = self.path.project(x, y, s_hint=self._s_prev,
-                                 window=300.0 if self._s_prev is not None else None)
+        s, n = _robust_project(self.path, x, y, self._s_prev)
         cT, cN, dT, dN = self.coeffs_at(s)
         z = (n - self.centers) / self.sigma
         phi = np.exp(-0.5 * z * z)

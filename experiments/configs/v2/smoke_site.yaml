@@ -1,0 +1,4 @@
+fixed: {vessel: gms, depth: 10.0, ds: 15.0, starts: [geo, geo_crab], wall: 600.0, certify: true, replan_every_L: 1.5,
+        n_mc: 1, n_mc_rh: 0, survey: "2016", scale: 1.0, direction: 1}
+grid:
+  nav: [OURS, SAIL-ILOS, T180]

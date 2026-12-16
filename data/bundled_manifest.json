@@ -38,5 +38,20 @@
   "sha256": "b84b837d14a3fe9ceeb06dfebcafe4b7ce40604dceb17e450909caf4d48b192d",
   "bytes": 18746,
   "description": "FGDC metadata of the 2020 velocity file"
+ },
+ "data/usgs_stl_2016/site34/site-34_MississippiRiver_I-55_DA-velocity_May2016.csv": {
+  "sha256": "5369c9744d491b7746b47d767775e187017e0e12b6d4b14cafe3790eb2c88c78",
+  "bytes": 144393,
+  "description": "USGS depth-averaged ADCP velocity, I-55 (Poplar Street) bridge, May 2016 (original layout), doi:10.5066/F71C1VCC"
+ },
+ "data/usgs_stl_2016/site34/site-34_MississippiRiver_I-55_DA-velocity_May2016.xml": {
+  "sha256": "7a9fe9ad0fc38f29ff5977f67062811fc2be22f173b119e0cf5c41a0193130aa",
+  "bytes": 18836,
+  "description": "FGDC metadata of the 2016 velocity file"
+ },
+ "data/usgs_stl_2016/site34/site-34_MississippiRiver_I-55_2016-05_DA-velocity.csv": {
+  "sha256": "cc816f4de458c4127ed977ea04c7ff44d97eac1ee85d183823994a958887ff76",
+  "bytes": 98690,
+  "description": "Derived (scripts/v2_prepare_data.py): the 2016 velocities in the 2020/2024 column layout"
  }
 }

@@ -1,0 +1,4 @@
+fixed: {approach_L: 6.0, exit_L: 4.0, pier_lat: 12.0, pier_long: 25.0, ds: 15.0, starts: [geo, geo_crab], wall: 300.0,
+        off_L: 0.5, width_B: 4.0, D_L: 4.0, replan_every_L: 1.5, n_mc: 1, vessel: gms, Uc_U: 0.4}
+grid:
+  nav: [FULL, L3, T120]
