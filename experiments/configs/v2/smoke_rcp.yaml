@@ -1,0 +1,6 @@
+# smoke test of run_rcp_bench.py: one scene, every method, one perturbed run each (short RCP).
+fixed: {approach_L: 6.0, exit_L: 4.0, pier_lat: 12.0, pier_long: 25.0, ds: 15.0, off_L: 0.5, width_B: 4.0,
+        n_mc: 1, sensor_sd: 0.07, z: 2.0, block: 2, iters: 3, vessel: gms, D_L: 2.0, Uc_U: -0.3, seed_base: 0,
+        unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}}
+grid:
+  method: [ILOS, V1, V1-LQI, V1-STIFF, POL, RCP0, CCP, RCP]

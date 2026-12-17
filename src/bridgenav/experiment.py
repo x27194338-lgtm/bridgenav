@@ -216,6 +216,8 @@ def run_closed_loop(sc, controller, mc_seed=None, unc=None, noise=None, s_end=No
     cur = sc.current
     if mc_seed is not None:
         cur = PerturbedCurrent(sc.current, rng, **(unc or {}))
+    if hasattr(controller, "bind_current"):      # controllers that measure the current (v2)
+        controller.bind_current(cur, np.random.default_rng(None if mc_seed is None else mc_seed + 7919))
     v = sc.vessel
     x0 = np.array([0.0, 0.0, 0.0, v.U0, 0.0, 0.0, 0.0])
     px, py = sc.path.to_xy(sc.s0, 0.0)

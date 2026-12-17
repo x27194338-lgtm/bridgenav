@@ -469,7 +469,7 @@ def lookahead_frame(recs):
         nav = str(c.get("nav"))
         rows.append(dict(vessel=c["vessel"], Uc_U=float(c["Uc_U"]), nav=nav, H_L=o.get("H_L"),
                          T=float(nav[1:]) if nav.startswith("T") else np.nan,
-                         Hd=float(nav[1:]) if nav.startswith("L") else np.nan,
+                         Hd=float(nav[1:]) if (nav.startswith("L") and nav != "Linf") else np.nan,
                          clr=n.get("min_clearance"), contact=n.get("contact"), plan_margin=o.get("plan_margin"),
                          mc_fail=float(np.mean([m.get("failure", False) for m in mc])) if mc else np.nan,
                          mc_med=float(np.median([m["min_clearance"] for m in mc])) if mc else np.nan,
@@ -477,8 +477,16 @@ def lookahead_frame(recs):
                          first_neg_s=(n.get("rh") or {}).get("first_neg_s")))
     df = pd.DataFrame(rows)
     if len(df):
-        full = df[df.nav == "FULL"].set_index(["vessel", "Uc_U"]).clr
-        df["ratio"] = [r.clr / full.get((r.vessel, r.Uc_U), np.nan) if r.clr is not None else np.nan
+        # reference: the receding-horizon navigator with the whole passage in view (Linf), which
+        # differs from the others only in the look-ahead; FULL (plan once) if Linf is missing
+        ref = {}
+        for name in ("FULL", "Linf"):
+            for r in df[df.nav == name].itertuples():
+                ref[(r.vessel, r.Uc_U)] = r.clr
+        df["ref_nav"] = ["Linf" if ((r.vessel, r.Uc_U) in set(df[df.nav == "Linf"][["vessel", "Uc_U"]]
+                                                              .itertuples(index=False, name=None))) else "FULL"
+                         for r in df.itertuples()]
+        df["ratio"] = [r.clr / ref.get((r.vessel, r.Uc_U), np.nan) if r.clr is not None else np.nan
                        for r in df.itertuples()]
     return df
 
@@ -503,13 +511,13 @@ def analyse_lookahead(recs, out):
             ax.axhline(1.0, color=fs.INK2, lw=1.0, ls=(0, (6, 4)))
             ax.set_ylim(-0.05, 1.15)
             ax.set_xlabel(xlab)
-            ax.set_ylabel("clearance / full-horizon clearance")
+            ax.set_ylabel("clearance / full-look-ahead clearance")
             ax.set_title(("GMS" if v == "gms" else "KVLCC2") + (", distance horizon" if row == 0 else ", time horizon"),
                          color=fs.INK)
     savefig(fig, out, "fig_lookahead")
     # required look-ahead for 90 % of the full-horizon clearance (nominal runs)
     rows = []
-    for (v, u), g in df[df.nav != "FULL"].groupby(["vessel", "Uc_U"]):
+    for (v, u), g in df[~df.nav.isin(["FULL", "Linf"])].groupby(["vessel", "Uc_U"]):
         for col in ("Hd", "T"):
             h = g[g[col].notna()].sort_values(col)
             okh = h[h.ratio >= 0.9]

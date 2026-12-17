@@ -1,15 +1,101 @@
-\section{Method: certified optimal control as a measurement instrument}\label{sec:method}
+\section{Risk-calibrated passage planning}\label{sec:method}
 
-\subsection{Max--min clearance by direct multiple shooting}
-Problem~\eqref{eq:margin} is solved with arc length $s$ along the reference line as independent variable \citep{bock1984}. The state is $\boldsymbol\xi=(n,\psi,u,v,r,\delta,\tau)$ (lateral offset, heading, water-relative velocities, yaw rate, rudder angle, scaled time) and the control is the rudder rate. The dynamics $\mathrm d\boldsymbol\xi/\mathrm ds=\boldsymbol f(\boldsymbol\xi,\dot\delta)/\dot s$ include the current field and its encountered rate; they are integrated with a fourth-order Runge--Kutta step over shooting intervals of $\Delta s=15$~m. Collision avoidance uses swept separating lines: for every pier $j$ and every interval near it, a line with unit normal $(\cos\phi_{kj},\sin\phi_{kj})$ through an offset from the pier centroid separates the hull rectangles at \emph{both} ends of the interval from the pier with gap $m$, so that the convex hull of the two footprints keeps a distance of at least $m$. Hull vertices stay inside the bank corridor with a 5~m margin; rudder angle and rate, progress ($\dot s>0$) and heading deviation are constrained as in the definition of $\mathcal A$. Stage~1 maximises $m$ with a small regularisation of the rudder rate; stage~2 minimises steering effort subject to $m\ge m^\star-0.5$~m and gives the executable plan. The nonlinear programs are formulated in CasADi \citep{andersson2019casadi} and solved with IPOPT \citep{wachter2006ipopt}. Because the problem is non-convex, every case is solved from two geometric initial guesses (a path through the opening centres, with and without the static crab), each tracked to a dynamically consistent trajectory before optimisation, and the best stage-1 solution is kept; the spread between starts is recorded.
+RCP plans a passage as a nominal trajectory together with the feedback policy that will execute it, and maximises the risk-calibrated clearance~\eqref{eq:mz}. Figure~\ref{fig:method} shows its structure. A closed-form model of the closed-loop dispersion (Section~\ref{sec:riskmodel}) makes the standard deviation of every clearance a known function of the plan and the policy; for a fixed plan, the policy that maximises the risk-calibrated clearance is the solution of a second-order cone program (Section~\ref{sec:policy}); plan and policy are optimised together by sequential convex programming (Section~\ref{sec:scp}); and the vessel executes the result with a tracking law and a feedback on the current it measures (Section~\ref{sec:execution}).
 
-\subsection{Certificate}
-A local optimum of a non-convex program does not prove anything by itself. Each reported margin is therefore certified. The stage-1 plan is executed by its own controller---the planned rudder as feed-forward plus a time-varying LQR on the deviation from the plan at 10~Hz, with the command clipped to $\pm20^\circ$ and passed through a rate-limited steering gear---and the closed loop is simulated in the exact manoeuvring model and the exact current field (Runge--Kutta, 0.05~s; the integration error is estimated by a second run with half the step). The signed distance between the hull rectangle and every pier and closure is evaluated exactly at every sample and refined tenfold near the minimum, and a continuous-time lower bound follows from the samples and a bound on the speed of the fastest hull point. Bank clearance and the rudder limits are checked along the whole trajectory. Because the simulated rudder history is itself admissible, the resulting clearance $m_{\mathrm{lo}}$, reduced by the integration-error estimate, is a proven lower bound $m^\star\ge m_{\mathrm{lo}}$ for the model. We call a case CERTIFIED when $m_{\mathrm{lo}}>0$. The certificate is a statement about the manoeuvring model and the nominal current; robustness to current uncertainty is assessed separately (Section~\ref{sec:mc}).
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small, >=Stealth, node distance=4mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, minimum height=9mm},
+  data/.style={box, fill=black!4}, proc/.style={box, fill=blue!7, draw=blue!50!black}]
+\node[data] (pred) {predicted current $\hat{\mathbf V}$\\error model $\mathbf C$};
+\node[data, below=of pred] (chart) {chart: piers, spans,\\banks; vessel model};
+\node[proc, right=10mm of pred, yshift=-7mm] (risk) {closed-loop risk model\\$\sigma_i(\text{plan},\boldsymbol\Lambda)$ in closed form};
+\node[proc, right=of risk] (scp) {sequential SOCP\\$\max\,\min_i(\bar c_i-z\sigma_i)$};
+\node[data, right=of scp] (out) {plan $\bar{\mathbf x},\bar\delta$\\policy $\mathbf K,\boldsymbol\Lambda$};
+\node[proc, anchor=north east] (exec) at ($(out.south east)+(0,-10mm)$) {execution on board:\\$\delta=\bar\delta_k-\mathbf K_k(\mathbf x-\bar{\mathbf x}_k)+\boldsymbol\Lambda_{q(k)}\hat{\mathbf z}$};
+\node[data, left=8mm of exec] (sens) {GNSS $-$ speed log:\\measured current error $\hat{\mathbf z}$};
+\draw[->] (pred.east) -- ++(4mm,0) |- (risk.west);
+\draw[->] (chart.east) -- ++(4mm,0) |- (risk.west);
+\draw[->] (risk) -- (scp);
+\draw[->] (scp) -- (out);
+\draw[->] (out.south) -- (out.south |- exec.north);
+\draw[->] (sens) -- (exec);
+\end{tikzpicture}
+\caption{Structure of risk-calibrated passage planning (RCP). Before the passage, the nominal trajectory and the feedback policy are optimised together for the clearance kept with a prescribed probability; during the passage the vessel tracks the plan and feeds back the current errors it measures.}\label{fig:method}
+\end{figure}
 
-For the broader v1 benchmark we also compute an outer bound $m_{\mathrm{hi}}\ge m^\star$ by conservative dynamic programming over a kinematic relaxation of the ship (speed, drift and yaw-rate envelope estimated from extreme manoeuvres and checked on every simulated trajectory); $m_{\mathrm{hi}}<0$ proves infeasibility under that envelope. The relaxation ignores yaw inertia and is loose at short spacings, so the conclusions below rest on the certified lower bounds and on the mechanisms of Section~\ref{sec:theory}.
+\subsection{Closed-loop risk model}\label{sec:riskmodel}
+\paragraph{Linearised deviation dynamics} The planner uses the arc length $s$ as independent variable. Stations $s_k=s_0+k\,\Delta s$ ($k=0,\dots,N$, $\Delta s=15$~m) carry the nominal states $\bar{\mathbf{x}}_k=(n,\psi,u,v,r)_k$; the nominal rudder $\bar\delta_k$ is held over the station interval. Let $\mathbf{W}=(\mathbf{w}(\bar{\mathbf p}_0),\dots,\mathbf{w}(\bar{\mathbf p}_N))\in\mathbb{R}^{2(N+1)}$ stack the current errors~\eqref{eq:error} at the nominal positions. To first order, the deviation $\boldsymbol\xi=\mathbf{x}-\bar{\mathbf{x}}$ obeys
+\begin{equation}
+\boldsymbol\xi_{k+1}=\mathbf{A}_k\boldsymbol\xi_k+\mathbf{b}_k\tilde\delta_k+\mathbf{D}_k\mathbf{W},\label{eq:lin}
+\end{equation}
+where $\tilde\delta$ is the rudder deviation and $\mathbf{D}_k$ collects the effect of the velocity error at station $k$ and of the error of the encountered acceleration, approximated by the difference of $\mathbf{W}$ along the nominal track over the travel time. The matrices are the exact discretisation of the arc-length dynamics frozen at station $k$; each station interval is split into four sub-steps at which the feedback acts, close to the 0.5~s control period of the simulation. $\mathbf{W}$ is Gaussian with covariance
+\begin{equation}
+\mathbf{C}=\sigma_s^2\,\hat{\mathbf v}\hat{\mathbf v}^\top+\sigma_d^2\,(\mathbf{J}\hat{\mathbf v})(\mathbf{J}\hat{\mathbf v})^\top+\mathbf{C}_f,\label{eq:cov}
+\end{equation}
+where $\hat{\mathbf v}$ stacks the predicted current at the stations ($\mathbf J$ acting on each station) and $\mathbf{C}_f$ is the covariance of the field $\mathbf f$ at the station positions.
 
-\subsection{Navigators}\label{sec:navigators}
-To study what a navigator needs to know in advance, the same planner and tracker are used in receding horizon. A navigator with horizon $H$ solves the planning problem over the next $H$ metres of the reach (including any opening that the bow reaches within the window), with a $15^\circ$ terminal heading set, and replans every $1.5L$ or when the current plan is about to run out; the stage-2 objective includes a small term that keeps the ship near the line through the opening centres, so that obstacle-free windows do not drift. A horizon is specified either as a distance ($H=kL$) or as a time $T_h$ ($H=U_gT_h$). The full-horizon reference plans the whole passage once. As a practice-like baseline at St.~Louis, an integral line-of-sight controller \citep{caharija2016ilos} follows the charted sailing line. The v1 benchmark also contains a decoupled navigator that plans each opening in a separate window and a current-blind planner.
+\paragraph{Tracking feedback and closed loop} The tracking law $\tilde\delta=-\mathbf{K}_k\boldsymbol\xi$ is a time-varying LQR on lateral offset, heading, sway velocity and yaw rate, computed by a backward Riccati recursion along the plan (state weights $(5\,\mathrm{m})^{-2}$, $(3^\circ)^{-2}$, $(0.2\,\mathrm{m/s})^{-2}$, $(0.3^\circ/\mathrm{s})^{-2}$, rudder weight $(8^\circ)^{-2}$). Propagating Eq.~\eqref{eq:lin} in closed loop gives $\boldsymbol\xi_k=\mathbf{T}_k\mathbf{W}+\boldsymbol\nu_k$, with a linear map $\mathbf T_k$ and a zero-mean term $\boldsymbol\nu_k$ from the sensor noise whose covariance follows from a Lyapunov recursion. A rudder impulse applied during interval $j$ changes the state at station $k>j$ by $\boldsymbol\Psi_{kj}$, the impulse response of the closed loop.
 
-\subsection{Perturbed runs}\label{sec:mc}
-Closed-loop runs are repeated in perturbed current fields: a global speed error (standard deviation 10\%), a global direction error ($3^\circ$) and a random field of twelve Fourier modes with wavelengths around 300~m and a standard deviation of 0.15~m/s per component, plus measurement noise on position (0.5~m), heading ($0.2^\circ$) and yaw rate ($0.01^\circ$/s). Seeds are paired across navigators. Contact probabilities are reported with exact one-sided Clopper--Pearson bounds \citep{clopper1934}.
+\paragraph{Clearance items} For every obstacle and every sub-station (a quarter of $\Delta s$) within $L/2+60$~m of it, a clearance item $i$ is the signed distance $c_i$ between hull footprint and obstacle. Its deviation is linearised in the lateral offset and heading of the interpolated pose, $\delta c_i=\mathbf{g}_i^\top(\xi_n,\xi_\psi)$, with $\mathbf g_i$ obtained by central differences of the exact signed distance; so $\delta c_i=\mathbf a_i\mathbf W+\mathbf g_i^\top(\nu_n,\nu_\psi)$ with $\mathbf a_i=\mathbf g_i^\top\mathbf T_{(n,\psi)}$ at the item.
+
+\begin{proposition}[Closed-form risk]\label{prop:risk}
+In the linearised closed loop with Gaussian current error and sensor noise, every clearance $c_i$ is Gaussian with mean $\bar c_i$ (the nominal clearance) and variance $\sigma_i^2=\mathbf a_i\mathbf C\mathbf a_i^\top+s_i^2$, where $s_i^2$ is the sensor-noise contribution. Hence $P(c_i<0)=\Phi(-\bar c_i/\sigma_i)$, and the joint distribution of all clearances is Gaussian with covariance $[\mathbf a_i\mathbf C\mathbf a_l^\top]_{il}$ plus the sensor-noise terms.
+\end{proposition}
+The proposition is immediate from the linearity of Eq.~\eqref{eq:lin}. The probability that a passage fails anywhere is evaluated by sampling the joint Gaussian (4000 samples in milliseconds). The model is cheap: for a two-bridge scene ($N=91$) linearisation and clearance gradients take about one second. Whether a linearisation is accurate enough for hull clearances of a few metres under errors of this size is an empirical question, which Section~\ref{sec:res:calib} answers.
+
+\subsection{Causal feedback on the measured current}\label{sec:policy}
+\paragraph{Measurements and policy} The vessel measures the current error at each station, $\hat{\mathbf z}_j=\mathbf w(\mathbf p_j)+\mathbf e_j$: the current obtained from GNSS and speed-log velocities (Section~\ref{sec:problem}) minus the prediction, averaged over the station interval. Grouping stations into blocks of $b$ stations gives $\hat{\mathbf z}=\mathbf P\mathbf W+\mathbf e$ with an averaging matrix $\mathbf P$ and independent noise $\mathbf e\sim\mathcal N(\mathbf 0,\diag(\boldsymbol\eta^2))$. The policy adds to the tracking law a linear feedback on the measured errors,
+\begin{equation}
+\tilde\delta_k=-\mathbf K_k\boldsymbol\xi_k+\boldsymbol\Lambda_{q(k)}\hat{\mathbf z},\label{eq:policy}
+\end{equation}
+where $q(k)$ is the block of interval $k$ and $\boldsymbol\Lambda_q$ may use only blocks completed before block $q$ starts (causality). With $\boldsymbol\beta_i=\mathbf g_i^\top\boldsymbol\Psi$, aggregated over the intervals of each block, the clearance deviation becomes $\delta c_i=(\mathbf a_i+\boldsymbol\beta_i\boldsymbol\Lambda\mathbf P)\mathbf W+\boldsymbol\beta_i\boldsymbol\Lambda\mathbf e$ plus the sensor-noise term, and the correlation between $\mathbf a_i\mathbf W$ and the measurements makes its variance an indefinite quadratic function of $\boldsymbol\Lambda$ in general. A change of variables removes the difficulty.
+
+\begin{proposition}[Innovation form]\label{prop:innov}
+Let $\mathbf C_z=\mathbf P\mathbf C\mathbf P^\top+\diag(\boldsymbol\eta^2)=\mathbf R\mathbf R^\top$ be the Cholesky factorisation in station order, and $\mathbf M=\boldsymbol\Lambda\mathbf R$. Then (i) $\mathbf M\mapsto\boldsymbol\Lambda=\mathbf M\mathbf R^{-1}$ is a bijection that preserves the causal support, and (ii)
+\begin{equation}
+\sigma_i^2(\mathbf M)=\big\|\tilde{\mathbf a}_i+\boldsymbol\beta_i\mathbf M\big\|^2+\kappa_i,\qquad
+\tilde{\mathbf a}_i=\big(\mathbf R^{-1}\mathbf P\mathbf C\mathbf a_i^\top\big)^\top,\quad
+\kappa_i=\mathbf a_i\mathbf C\mathbf a_i^\top-\|\tilde{\mathbf a}_i\|^2+s_i^2\ge0.\label{eq:innov}
+\end{equation}
+\end{proposition}
+The proof (\ref{app:innov}) uses that $\mathbf R$ is lower triangular and completes the square in $\boldsymbol\Lambda$. $\mathbf M$ is the feedback on the innovations of the measurement sequence, and $\kappa_i$ is the variance of $\delta c_i$ that would remain even if all measurements were known in advance (the conditional variance of $\mathbf a_i\mathbf W$ given $\hat{\mathbf z}$, plus sensor noise); no feedback on the measurements can remove it. The rudder deviation has the same structure. For a fixed plan, maximising the risk-calibrated clearance over causal policies is therefore the second-order cone program
+\begin{equation}
+\begin{aligned}
+\max_{\mathbf M,\,t}\ \ & t\\
+\text{s.t.}\ \ & \bar c_i-z\,\big\|\big(\tilde{\mathbf a}_i+\boldsymbol\beta_i\mathbf M,\ \sqrt{\kappa_i}\big)\big\|\ge t && \forall i\in\mathcal I,\\
+& |\bar\delta_k|+z_\delta\,\big\|\big(\tilde{\mathbf u}_k+\boldsymbol\gamma_k\mathbf M,\ \sqrt{\kappa^\delta_k}\big)\big\|\le\delta_{\max} && \forall k,\\
+& \mathbf M\ \text{causal},
+\end{aligned}\label{eq:socp}
+\end{equation}
+with the rudder data $(\tilde{\mathbf u}_k,\boldsymbol\gamma_k,\kappa^\delta_k)$ defined like those of the clearances, $\delta_{\max}=35^\circ$ and $z_\delta=2$.
+
+\begin{corollary}[Never worse than tracking]\label{cor:dominance}
+If the tracking law alone satisfies the rudder constraints of~\eqref{eq:socp}, the optimal policy has a risk-calibrated clearance at least as large as the tracking law alone, in the linearised model. With one station per block, the feasible set contains every causal linear feedback on the measured current errors.
+\end{corollary}
+\begin{proof}
+$\mathbf M=\mathbf 0$ ($\boldsymbol\Lambda=\mathbf 0$) is feasible and reproduces the tracking law; the second statement is Proposition~\ref{prop:innov}(i).
+\end{proof}
+
+\begin{remark}[Measurement noise regularises the policy]
+Without measurement noise, the optimum of~\eqref{eq:socp} cancels the current error almost exactly and its gains grow without bound: when we solved it with $\boldsymbol\eta=\mathbf 0$ and evaluated the resulting policy with a noise of 0.03~m/s, the predicted rudder standard deviation exceeded $10^4$ degrees. The noise enters Eq.~\eqref{eq:innov} through $\mathbf C_z$; with realistic $\boldsymbol\eta$ (0.025~m/s per station) the gains stay bounded and the policy uses the measured current only where it predicts the drift better than the position feedback does.
+\end{remark}
+
+\subsection{Joint optimisation of plan and policy}\label{sec:scp}
+The plan enters the risk through the nominal clearances $\bar c_i$, through the maps $\mathbf a_i,\boldsymbol\beta_i$ and through the rudder left for feedback. RCP optimises plan and policy together by sequential convex programming \citep{mao2016scvx,malyuta2022convex}. Iteration $j$ linearises the arc-length dynamics, the clearances and the bank constraints around the current plan $(\bar{\mathbf x}^j,\bar\delta^j)$ and solves the convex subproblem
+\begin{equation}
+\begin{aligned}
+\max_{\mathbf x,\delta,\mathbf M,t,\boldsymbol\epsilon}\ \ & t-w_e\textstyle\sum_k\delta_k^2-w_M\|\mathbf M\|^2-\mathbf w_\epsilon^\top\boldsymbol\epsilon\\
+\text{s.t.}\ \ & \mathbf x_0=\bar{\mathbf x}_0,\quad \mathbf x_{k+1}=\bar{\mathbf x}^j_{k+1}+\boldsymbol\Phi_k(\mathbf x_k-\bar{\mathbf x}^j_k)+\boldsymbol\phi_k(\delta_k-\bar\delta^j_k),\\
+& \bar c^j_i+\mathbf g_i^\top(\Delta n,\Delta\psi)_i-z\,\sigma_i(\mathbf M)\ge t\quad\forall i,\\
+& |\delta_k|\le20^\circ,\quad |\delta_{k+1}-\delta_k|\le\tfrac12\dot\delta_{\max}\Delta t_k+\epsilon^{\mathrm{rate}}_k,\quad z_\delta\,\sigma^\delta_k(\mathbf M)\le35^\circ-|\delta_k|,\\
+& \text{banks, heading within }60^\circ\text{, terminal heading within }15^\circ\ (\text{linearised, slack }\boldsymbol\epsilon\ge\mathbf 0),\\
+& |\delta_k-\bar\delta^j_k|\le\rho_\delta,\quad |n_k-\bar n^j_k|\le\rho_n,\quad |\psi_k-\bar\psi^j_k|\le\rho_\psi,
+\end{aligned}\label{eq:scp}
+\end{equation}
+where $\boldsymbol\Phi_k,\boldsymbol\phi_k$ are the open-loop transition maps of a station interval and $(\Delta n,\Delta\psi)_i$ the change of the interpolated pose of item $i$. Clearance items whose risk-calibrated clearance is within 8~m of the worst (at most 120) enter with the second-order cone $\sigma_i(\mathbf M)$ of Eq.~\eqref{eq:innov}; the others enter linearly with $\sigma_i$ fixed at the previous iterate. The slacks $\boldsymbol\epsilon$ soften the rate, heading and bank limits with an exact penalty, so that every subproblem is feasible. The new rudder sequence is simulated with the nonlinear model, corrected by the tracking law towards the predicted states, which keeps horizons of several hundred seconds well conditioned. The step is accepted if the merit---$\min_i(c_i-z\sigma_i)$ minus regularisation and penalties, evaluated on the simulated trajectory---improves by at least a tenth of the predicted improvement; the trust region $(\rho_\delta,\rho_n,\rho_\psi)$, initially $(4^\circ,8\,\mathrm m,4^\circ)$, grows by half after good agreement and is halved after a rejected step.
+
+The optimisation runs in two phases. The first solves the nominal max--min problem~\eqref{eq:maxmin} ($z=0$, no policy); its subproblems are linear programs with a quadratic regulariser. It starts from two dynamically consistent trajectories---the vessel model tracking the smoothed line through the opening centres (a small nonlinear least-squares problem without clearance objective) and a simulated integral-LOS run along the same line---and keeps the better result: a start that cuts through a pier can stall the local method, because inside an obstacle the gradient of the signed distance may point to the wrong side. The second phase starts from its result and optimises the risk-calibrated clearance with the policy ($z=2$). The rudder-effort term ($w_e=0.02$~m per rad$^2$ and station) costs at most a few centimetres of clearance and removes the non-uniqueness of max--min plans described in Section~\ref{sec:remedies}. The subproblems are modelled with CVXPY \citep{diamond2016cvxpy} and solved with the interior-point solver Clarabel \citep{goulart2026clarabel}.
+
+\subsection{Execution}\label{sec:execution}
+During the passage, the vessel projects its measured position onto the reference line, interpolates the plan and the tracking gains at its arc length, holds the planned rudder of the current station interval, and adds the feedback $\boldsymbol\Lambda_{q(k)}\hat{\mathbf z}$ of Eq.~\eqref{eq:policy}. $\hat{\mathbf z}$ is updated whenever a block of stations has been passed: the current measured at each control step, minus the predicted current at the measured position, is averaged over the window of each station. The computation per control step is a projection and two inner products. RCP needs no optimisation on board during the passage: plan and policy are computed before it, and the policy adapts the rudder to the current that is actually met.

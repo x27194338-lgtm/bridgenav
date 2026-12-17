@@ -1,0 +1,19 @@
+# v2 experiment C1: St. Louis harbour, the navigator knows the survey of the day; statistical
+# current error (v1 perturbation model) + sensor noise. GMS. 3 surveys x 2 scales x 2 directions
+# (upbound at 1.5x excluded: high water) x 5 methods x 5 seed chunks of 20 = 500 cases.
+fixed:
+  ds: 15.0
+  n_mc: 20
+  sensor_sd: 0.07
+  z: 2.0
+  block: 3
+  iters: 10
+  unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}
+grid:
+  survey: ["2016", "2020", "2024"]
+  scale: [1.0, 1.5]
+  direction: [1, -1]
+  method: [ILOS, V1, RCP0, CCP, RCP]
+  seed_base: [0, 20, 40, 60, 80]
+exclude:
+  - {direction: -1, scale: 1.5}

@@ -1,0 +1,24 @@
+# v2 experiment B: risk-calibrated passage planning (RCP) vs baselines on synthetic consecutive
+# openings (two bridges, offset Delta = 0.5L, clear width W = 4B). 24 scenes x 8 methods x 4 seed
+# chunks of 25 = 768 cases, 100 paired Monte Carlo runs per scene and method.
+# Truth: speed scale 10 %, direction 3 deg, squared-exponential field 0.15 m/s, ell = 50 m (calibrated);
+# sensors: position 0.5 m, heading 0.2 deg, yaw rate 0.01 deg/s, current 0.07 m/s per 0.5 s sample.
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  width_B: 4.0
+  n_mc: 25
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+  unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}
+grid:
+  vessel: [gms, kvlcc2]
+  D_L: [2.0, 3.0, 4.0]
+  Uc_U: [-0.3, 0.0, 0.4, 0.8]
+  method: [ILOS, V1, V1-LQI, V1-STIFF, POL, RCP0, CCP, RCP]
+  seed_base: [0, 25, 50, 75]

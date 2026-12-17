@@ -275,4 +275,5 @@ class PlanTracker:
             Kk = (1 - a) * self.K[i] + a * self.K[i + 1]
         e = np.array([n - ref[0], wrap(psi - ref[1]), v - ref[3], r - ref[4]])
         dcmd = ref[5] - Kk @ e
+        self._unclipped = float(dcmd)
         return float(np.clip(dcmd, -self.pl.sc.vessel.delta_max, self.pl.sc.vessel.delta_max))

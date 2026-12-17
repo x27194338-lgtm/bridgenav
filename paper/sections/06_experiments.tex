@@ -1,35 +1,7 @@
-\section{Experimental design}\label{sec:experiments}
+\section{Experimental setup}\label{sec:experiments}
 
-Each experiment tests a specific statement of Section~\ref{sec:theory} (Table~\ref{tab:experiments}); none is tuned towards a method. All configurations, seeds and analysis scripts are part of the code release.
-
-\begin{table}[t]
-\centering
-\caption{Experiments. Synthetic scenes: two bridges with $12\times25$~m piers, spacing $D$, opening width $W$ and offset $\Delta$; uniform along-channel current $U_c$ (signed ratio $U_c/U$; positive downbound).}\label{tab:experiments}
-\small
-\begin{tabular}{p{0.11\linewidth}p{0.17\linewidth}p{0.47\linewidth}p{0.15\linewidth}}
-\toprule
-Experiment & Tests & Grid & Cases \\
-\midrule
-E1 spacing & T1--T3, Prop.~\ref{prop:crab} & GMS, KVLCC2; $\Delta/L\in\{0.25,0.5,1\}$; $W/B\in\{4,6\}$; $U_c/U\in\{-0.6,-0.3,0,0.2,0.4,0.6,0.8\}$; $D/L\in\{1.5,\dots,8\}$ (11 values) & 924 \\
-E1b cross-flow & aligned spans & $\Delta=0$; flow angle $10^\circ$ or $20^\circ$ at the second bridge only; $U_c/U=\pm0.4$; $W/B\in\{4,6\}$; $D/L$ (8 values) & 128 \\
-E2 look-ahead & T4 & $\Delta=0.5L$, $W=4B$, $D=4L$; $U_c/U\in\{-0.4,0,0.4,0.8\}$; full horizon, $H\in\{1.5,\dots,8\}L$, $T_h\in\{60,\dots,480\}$~s; nominal + 5 perturbed runs & 112 \\
-E3 St.~Louis & Prop.~\ref{prop:crab} in measured flow, T1, T4 & surveys 2016, 2020, 2024; current scaled by 0.5--1.25; down- and upbound; full plan, sailing-line ILOS, $H\in\{2,4,8\}L$, $T_h\in\{90,180,360\}$~s; nominal + 20 (5 for receding horizon) perturbed runs & 168 \\
-v1 benchmark & baselines & 900 open-loop cases (incl.\ oblique flow, decoupled and current-blind planners, outer bounds), 288 closed-loop cases, 96 St.~Louis cases & 1284 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph{E1: spacing, offset and current}
-For every combination the margin $m^\star$ (best of two starts), its certificate $m_{\mathrm{lo}}$, the crossing kinematics at both bridge axes (course $\chi$, heading $\psi$, skew $\beta_g$, drift $\beta_w$, lateral offset) and the passage time are recorded. The required spacing $D_q$ is interpolated on the running maximum of $m^\star/m_0$ over $D$ (a longer reach never removes manoeuvring options), and compared with the time-compression law \eqref{eq:timelaw} evaluated with the still-water $D_q(0)$ of the same configuration.
-
-\paragraph{E1b: aligned spans and a change of cross-flow}
-The design codes offer aligned spans as the alternative to spacing. E1b keeps the spans aligned ($\Delta=0$) and turns the current by $10^\circ$ or $20^\circ$ around the second bridge only, so that the static crab differs between the bridges.
-
-\paragraph{E2: look-ahead}
-Receding-horizon navigators with distance and time horizons are run in closed loop on a configuration in which the full-horizon plan keeps most of the margin in all currents; the measure is the nominal clearance relative to that of the full-horizon reference.
-
-\paragraph{E3: St.~Louis harbour}
-The reach (Fig.~\ref{fig:site}) contains the MLK, Eads, Poplar Street and MacArthur bridges (clear spans 293, 169, 185 and 208~m) along 3.4~km of the charted sailing line. The three surveys measured median depth-averaged speeds of 1.52, 1.22 and 1.87~m/s at the Poplar Street bridge; the measured field covers the Poplar Street--MacArthur pair, and the field upstream of it is extrapolated by the representation. The GMS is the vessel; for it the spans are wide, and the case tests the crab decomposition in a measured, non-uniform flow and the look-ahead of navigators on a real reach rather than the coupling of the openings.
+\subsection{Scenes}
+The synthetic benchmark comprises 24 two-bridge scenes (Fig.~\ref{fig:scene}): both hulls, spacings $D\in\{2,3,4\}L$ and currents $U_c/U\in\{-0.3,0,+0.4,+0.8\}$, with offset $\Delta=0.5L$ and clear width $W=4B$. Opposing currents shorten the passage in water-relative terms but lengthen it in time; strong following currents compress the time available to reposition between the openings. At St.~Louis (Fig.~\ref{fig:site}) the GMS sails the 3.4~km reach downbound and upbound in each of the three measured fields at its measured strength, and downbound also at 1.5 times that strength (a high-water condition); upbound at 1.5 times is omitted, as the river is closed to traffic at such stages. The clear spans at St.~Louis are 169--293~m wide, so that the reach tests the method in a real geometry and in measured, non-uniform currents rather than in narrow openings.
 
 \begin{figure}[t]
 \centering
@@ -37,5 +9,35 @@ The reach (Fig.~\ref{fig:site}) contains the MLK, Eads, Poplar Street and MacArt
 \caption{St.~Louis harbour (USACE IENC U37UM155): (a) the reach with the MLK, Eads, Poplar Street and MacArthur bridges and the charted sailing line (dashed); (b)--(d) depth-averaged velocities measured by USGS ADCP surveys at the Poplar Street (P) and MacArthur (M) bridges in May 2016, August 2020 and May 2024 (every ninth measurement shown).}\label{fig:site}
 \end{figure}
 
-\paragraph{Computation}
-Development and small validation runs were made on a 6-core workstation and the full experiments on a multi-core server. Each solve has a wall-time limit of 300~s (600~s at St.~Louis).
+\subsection{Current error and sensors}
+In the synthetic benchmark the true current is the prediction perturbed according to Eq.~\eqref{eq:error} with the statistics of Section~\ref{sec:calib} ($\sigma_s=10\,\%$, $\sigma_d=3^\circ$, $\sigma_f=0.15$~m/s), and the planners that use an error model use the same statistics. The robustness experiment breaks this match: the planner keeps the calibrated model while the truth has half or twice the field amplitude, half or twice its correlation length, the oscillating band-limited correlation of Section~\ref{sec:calib}, twice the speed-scale error, a current measurement two or four times noisier (0.15 or 0.30~m/s per sample), or a ship whose rudder forces are 20\,\% weaker than in the planner's model. At St.~Louis we use two kinds of truth. In the \emph{statistical} test the navigator knows the survey of the day and the true current is perturbed as above. In the \emph{survey-swap} test the navigator plans with one survey, rescaled to the mean speed of another, and sails in the measured field of the other: six ordered pairs of surveys, both directions. There the mismatch is the real change of the flow pattern between surveys, and only the sensor noise is random. Sensors are those of Section~\ref{sec:problem} in all tests.
+
+\subsection{Methods}
+Table~\ref{tab:methods} lists the navigators. All plan-based methods use the same vessel model, the same rudder limits ($20^\circ$ for plans, $35^\circ$ physical) and, unless stated otherwise, the same time-varying LQR tracker. The nominal planner (V1) solves the max--min problem~\eqref{eq:maxmin} by direct multiple shooting with exact hull footprints and separating lines between hull and piers \citep{andersson2019casadi,wachter2006ipopt}, from two initial guesses, followed by a second stage that minimises rudder effort within 0.5~m of the optimal clearance. CCP represents chance-constrained planning with a fixed feedback \citep{blackmore2011chance,farina2016review}: the plan maximises the risk-calibrated clearance under the tracking law alone. POL and RCP0 are ablations of RCP: the policy without changing the nominal plan, and the planner without the risk. The policies use blocks of two stations (30~m) in the synthetic scenes and three (45~m) at St.~Louis.
+
+\begin{table}[t]
+\centering
+\caption{Navigators. All plan-based methods execute their plan with the time-varying LQR tracker of Section~\ref{sec:riskmodel} unless stated otherwise.}\label{tab:methods}
+\small
+\begin{tabular}{p{0.15\linewidth}p{0.47\linewidth}p{0.28\linewidth}}
+\toprule
+Name & Plan & Execution \\
+\midrule
+ILOS & path through the opening centres (St.~Louis: charted sailing line) & integral LOS guidance \citep{caharija2016ilos} \\
+V1 & nominal max--min plan, multi-start NLP & tracker \\
+V1-LQI & as V1 & tracker with integral action on the lateral offset \\
+V1-STIFF & as V1 & tracker with weights $(1\,\mathrm m)^{-2}$, $(1^\circ)^{-2}$ \\
+V1-RH & V1 re-planned every $1.5L$ from the measured state & tracker \\
+POL & as V1 & tracker + optimised current feedback (SOCP~\eqref{eq:socp}) \\
+RCP0 & nominal max--min plan by SCP (phase 1 only) & tracker \\
+CCP & SCP maximising $m_z$ with the tracker alone ($z=2$) & tracker \\
+RCP & SCP maximising $m_z$ with the policy ($z=2$; also $z=1,3$) & tracker + optimised current feedback \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Protocol and metrics}
+Every navigator sails every scene once in the predicted current and 100 times in perturbed currents (20 times per survey pair in the survey-swap test; V1-RH 25 times because of its cost). The perturbations and the sensor noise are paired across navigators, so that differences between navigators are not due to different currents. A run fails if the hull touches a pier or closure, or comes within 5~m of a bank. We report the failure rate with Clopper--Pearson 95\,\% intervals \citep{clopper1934}, the 5\,\% quantile and the median of the minimum clearance over the passage, the maximum rudder angle, and the planning time. For every plan-based navigator, the closed-form model of Section~\ref{sec:riskmodel} predicts the failure rate and the clearance quantiles before any simulation; comparing prediction and simulation measures the calibration of the risk model.
+
+\subsection{Implementation}
+The simulation integrates the full nonlinear vessel models with a fourth-order Runge--Kutta scheme at 0.5~s, including the steering gear and its rate limit, the measured or perturbed current field and its gradient, and noisy measurements fed to the controllers at every step; clearances are computed with exact polygon distances at every step. Planning, simulation and analysis are implemented in Python with CasADi, IPOPT, CVXPY and Clarabel \citep{andersson2019casadi,wachter2006ipopt,diamond2016cvxpy,goulart2026clarabel}. Development runs used a 6-core workstation, the experiments a multi-core server; reported planning times are single-core wall-clock times. All configurations, seeds and analysis scripts are part of the code release.

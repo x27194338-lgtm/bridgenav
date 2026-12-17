@@ -1,6 +1,7 @@
-# v2 E2 - look-ahead of a receding-horizon navigator (theory prediction T4). 112 cases.
-# nav: FULL = full-passage plan + TV-LQR (reference); L<k> = receding horizon of k ship lengths;
-#      T<s> = receding horizon of s seconds of ground travel (H = U_g * s).
+# v2 E2 - look-ahead of a receding-horizon navigator (theory prediction T4). 120 cases.
+# nav: FULL = full-passage plan + TV-LQR (plan once); L<k> = receding horizon of k ship lengths;
+#      T<s> = receding horizon of s seconds of ground travel (H = U_g * s);
+#      Linf = receding horizon with the whole passage in view (reference for the horizon study).
 fixed:
   approach_L: 6.0
   exit_L: 4.0
@@ -17,4 +18,4 @@ fixed:
 grid:
   vessel: [gms, kvlcc2]
   Uc_U: [-0.4, 0.0, 0.4, 0.8]
-  nav: [FULL, L1.5, L2, L3, L4, L5, L6, L8, T60, T120, T180, T240, T360, T480]
+  nav: [FULL, Linf, L1.5, L2, L3, L4, L5, L6, L8, T60, T120, T180, T240, T360, T480]

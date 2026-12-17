@@ -10,7 +10,8 @@ line) and depth-averaged ADCP currents of May 2016, August 2020 and May 2024 at 
   SAIL-ILOS  integral-LOS tracking of the official sailing line (current practice in fast-time
              simulation studies);
   L<k>/T<s>  receding-horizon navigator with a distance (k ship lengths) or time (s seconds of
-             ground travel at the mean along-path ground speed) look-ahead.
+             ground travel at the mean along-path ground speed) look-ahead;
+  Linf       the same receding-horizon navigator with the whole passage in view (reference).
 Each navigator runs in closed loop once in the nominal field and n_mc times in perturbed fields
 (paired seeds across navigators).
 Usage:
@@ -104,8 +105,11 @@ def run_case(c):
     elif nav == "SAIL-ILOS":
         fac = lambda: ILOSFollower(sc.vessel, sc.path)  # noqa: E731
     else:
-        H = float(nav[1:]) * L if nav.startswith("L") else max(Ug, 0.1) * float(nav[1:])
-        out["H"], out["H_L"] = H, H / L
+        if nav == "Linf":
+            H = math.inf
+        else:
+            H = float(nav[1:]) * L if nav.startswith("L") else max(Ug, 0.1) * float(nav[1:])
+        out["H"], out["H_L"] = H, (H / L if math.isfinite(H) else None)
         kw = dict(replan_every=float(c.get("replan_every_L", 1.5)) * L, ds=c.get("ds", 15.0))
         fac = lambda: RecedingHorizon(sc, horizon=H, **kw)  # noqa: E731
     scen = f"{c['survey']}|{c['scale']}|{direction}"

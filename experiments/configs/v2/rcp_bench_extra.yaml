@@ -1,0 +1,28 @@
+# v2 experiment B (supplement): risk level z of RCP and full-look-ahead re-planning (V1-RH, the v1
+# receding-horizon navigator with the whole passage in view, nominal current) on the GMS scenes with
+# D = 3L. Same seeds as rcp_bench.yaml (paired). RCP z = 1, 3: 100 runs; V1-RH (costly re-planning): 25 runs.
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  width_B: 4.0
+  n_mc: 25
+  sensor_sd: 0.07
+  block: 2
+  unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}
+  vessel: gms
+  D_L: 3.0
+  replan_every_L: 1.5
+grid:
+  Uc_U: [-0.3, 0.0, 0.4, 0.8]
+  method: [RCP, V1-RH]
+  z: [1.0, 3.0]
+  seed_base: [0, 25, 50, 75]
+exclude:
+  - {method: V1-RH, z: 3.0}
+  - {method: V1-RH, seed_base: 25}
+  - {method: V1-RH, seed_base: 50}
+  - {method: V1-RH, seed_base: 75}

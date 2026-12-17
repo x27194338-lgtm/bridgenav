@@ -69,3 +69,19 @@ def gms(depth=10.0, rudder_rate_deg=5.0, U0=None):
     if U0 is not None:
         p = replace(p, U0=U0)
     return Vessel("abk", p, L=p.L, B=p.B, U0=p.U0, depth=depth)
+
+
+@dataclass
+class MismatchedVessel(Vessel):
+    """The 'true' ship of a model-mismatch test: the same model with the rudder forces scaled by
+    `rudder_gain` (e.g. 0.8 = 20 % less effective rudder than the planner assumes) and the
+    hydrodynamic yaw/sway response to the hull velocities unchanged. Used only by the simulator."""
+    rudder_gain: float = 1.0
+
+    def acc(self, u, v, r, delta, ac_body=(0.0, 0.0), depth=None, M=np, nP=None):
+        return Vessel.acc(self, u, v, r, self.rudder_gain * delta, ac_body, depth=depth, M=M, nP=nP)
+
+
+def mismatched(v: Vessel, rudder_gain: float) -> MismatchedVessel:
+    return MismatchedVessel(kind=v.kind, p=v.p, L=v.L, B=v.B, U0=v.U0, nP=v.nP, depth=v.depth,
+                            bow_frac=v.bow_frac, rudder_gain=float(rudder_gain))

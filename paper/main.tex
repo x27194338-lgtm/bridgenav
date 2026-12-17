@@ -1,5 +1,6 @@
 \documentclass[preprint,12pt,authoryear]{elsarticle}
-% Target: Ocean Engineering (Elsevier). Compile: pdflatex main; bibtex main; pdflatex main; pdflatex main
+% Target: Ocean Engineering (Elsevier). Build: python scripts/build_paper.py --summary results/v2/rcp_summary
+% (copies figures and rcp_macros.tex from the server results, then pdflatex/bibtex).
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
@@ -7,46 +8,51 @@
 \usepackage{booktabs}
 \usepackage{siunitx}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
 \usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
 \usepackage{lineno}
 \graphicspath{{figures/}}
 \newcommand{\maybefig}[2]{\IfFileExists{figures/#1.pdf}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\vspace{2em}Figure pending: \texttt{\detokenize{#1}}\vspace{2em}}}}}
+\newcommand{\maybetab}[1]{\IfFileExists{figures/#1.tex}{\input{figures/#1.tex}}{\fbox{Table pending: \texttt{\detokenize{#1}}}}}
 \newtheorem{proposition}{Proposition}
 \newtheorem{corollary}{Corollary}
 \theoremstyle{definition}
 \newtheorem{definition}{Definition}
 \theoremstyle{remark}
 \newtheorem{remark}{Remark}
-% numbers produced by experiments/v2/aggregate_v2.py (see the header of the file for provenance)
-\input{results_macros}
+\DeclareMathOperator{\diag}{diag}
+% numbers produced by experiments/v2/aggregate_rcp.py from the server results (provenance in the file
+% header); until they exist, rcp_macros_pending.tex marks every pending number in red
+\IfFileExists{rcp_macros.tex}{\input{rcp_macros}}{\input{rcp_macros_pending}}
 \journal{Ocean Engineering}
 
 \begin{document}
 \begin{frontmatter}
 
-\title{Passing consecutive bridge openings in a river current: time compression, repositioning crab and certified optimal control}
+\title{Risk-calibrated passage planning for ships through consecutive bridge openings under uncertain river currents}
 
 \author[1]{Author One\corref{cor1}}
 \ead{author@example.org}
 \cortext[cor1]{Corresponding author.}
 \affiliation[1]{organization={Affiliation to be completed by the authors}}
 
-% VERIFY before submission: every claim of the abstract and highlights against the final results
-% (look-ahead sentence: E2; St. Louis sentence: E3; spacing sentence: held-out test of eq. refined).
+% VERIFY before submission: every number and claim of the abstract and highlights against the final
+% server results (rcp_macros.tex) -- see the VERIFY notes in sections 4 and 7.
 \begin{abstract}
-Ship--bridge allisions concentrate where a river passes several bridges in short succession, and harbour authorities close such reaches at high water. Design codes regulate the spacing of adjacent bridges with empirical rules that do not relate the lateral offset between navigation spans, the current and the ship's manoeuvrability. We show that, in a uniform current, the navigability of consecutive openings is governed by two kinematic effects that follow exactly from the Galilean invariance of the manoeuvring equations: the ground speed compresses the time available between the openings, and the current skews the hull against its track whenever the track is oblique to the current---a \emph{repositioning crab} that adds to the familiar static crab caused by cross-flow. Navigability is posed as a max--min clearance optimal control problem with exact hull footprints, solved by multi-start direct multiple shooting, and every reported margin is certified by a closed-loop simulation with a continuous-time clearance bound. For two validated hull models (an inland motor vessel and a KVLCC2-form ship) on \NcasesSpacing{} designed two-bridge configurations, the crab decomposition predicts the hull-to-track skew at every bridge crossing ($R^2=\CrabRsq$, RMSE \CrabRMSE{}$^\circ$). Downbound passages lose most margin because the current converts the oblique crossings forced by time compression into crab. The spacing required to keep 90\% of the single-opening margin grows linearly with ground speed when the still-water optimum crosses straight, and faster where it cuts corners. The same mechanism sets the look-ahead a navigator needs: receding-horizon navigators with fixed-distance horizons fail downbound, whereas time-based horizons perform uniformly. Measured currents of three surveys at the St.~Louis harbour bridges confirm the crab decomposition within \SiteCrabMax{}$^\circ$. We discuss implications for bridge spacing rules and for autonomous inland navigation.
+Ship--bridge allisions concentrate where a river passes several bridges in short succession. Optimisation-based planners compute such passages against a predicted current and achieve large nominal clearances, but the current a ship meets differs from any prediction: three ADCP surveys at the St.~Louis harbour bridges differ by 4--10\,\% of the mean flow speed after rescaling, over distances shorter than a ship length. We show that errors of this size make nominal passage plans fail frequently, because they drive a lateral drift over the last few hundred metres before an opening that a tracking controller removes too late, and that safety margins or re-tuned feedback do not cure the failure. We propose risk-calibrated passage planning (RCP): the passage is planned as a nominal trajectory together with the feedback policy that will execute it---a tracking law plus a causal feedback on the current error that the vessel measures on its way. A closed-form model of the closed-loop dispersion, validated against nonlinear simulation, turns the maximisation of the clearance kept with a prescribed probability into a sequence of second-order cone programs. On 24 two-bridge scenes with two validated hull models, RCP lowers the rate of pier contact or grounding from \BenchVoneFail\,\% for the nominal plan with tracking to \BenchRCPFail\,\% (\BenchRCPN{} paired Monte Carlo runs per method) and plans a passage in \RCPcpuMedian~s. At St.~Louis, a ship that plans with one survey and sails in the measured current of another keeps a 5\,\% clearance quantile of \SwapRCPClrQfive~m with RCP against \SwapVoneClrQfive~m with the nominal plan. The predicted contact probabilities can support go/no-go decisions and operating limits at high water.
 \end{abstract}
 
 \begin{highlights}
-\item Galilean invariance reduces a current's effect to time compression and crab.
-\item A current turns oblique bridge crossings into hull-to-track skew.
-\item Certified optimal control quantifies spacing needs for two validated hulls.
-\item Downbound spacing needs grow linearly or faster with ground speed.
-\item Navigators need time-based look-ahead; St.~Louis surveys confirm the theory.
+\item Nominal passage plans fail under realistic river-current prediction errors.
+\item Failures stem from drift before openings that tracking feedback removes too late.
+\item The passage is planned together with a feedback on the measured current.
+\item A closed-form risk model yields second-order cone programs, solved in seconds.
+\item Fewer contacts in 24 scenes and at St.~Louis with real survey-to-survey errors.
 \end{highlights}
 
 \begin{keyword}
-bridge allision \sep inland navigation \sep ship manoeuvring \sep river current \sep optimal control \sep bridge spacing \sep autonomous ships
+bridge allision \sep inland navigation \sep autonomous ships \sep river current \sep chance constraints \sep feedback policy \sep sequential convex programming
 \end{keyword}
 \end{frontmatter}
 
@@ -55,7 +61,7 @@ bridge allision \sep inland navigation \sep ship manoeuvring \sep river current 
 \input{sections/01_intro}
 \input{sections/02_related}
 \input{sections/03_problem}
-\input{sections/04_theory}
+\input{sections/04_failure}
 \input{sections/05_method}
 \input{sections/06_experiments}
 \input{sections/07_results}

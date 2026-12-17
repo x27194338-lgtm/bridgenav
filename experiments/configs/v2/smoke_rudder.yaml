@@ -1,0 +1,7 @@
+# smoke test of the model-mismatch truth (rudder 20 % less effective in the simulated ship)
+fixed: {approach_L: 6.0, exit_L: 4.0, pier_lat: 12.0, pier_long: 25.0, ds: 15.0, off_L: 0.5, width_B: 4.0,
+        vessel: gms, D_L: 3.0, n_mc: 1, z: 2.0, block: 2, iters: 3, seed_base: 0, Uc_U: 0.4,
+        plan_unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}, plan_sensor_sd: 0.07,
+        truth: {name: rudder_080, unc: {}, sensor_sd: 0.07, rudder_gain: 0.8}}
+grid:
+  method: [V1, RCP]

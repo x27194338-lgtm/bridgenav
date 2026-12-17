@@ -7,8 +7,10 @@ either as a distance (horizon_L, in ship lengths) or as a time (horizon_T, in se
 H = U_g * horizon_T). Prediction (notes/v2_theory.md): with distance horizons the look-ahead
 needed grows with the ground speed U_g; with time horizons it is roughly current-independent.
 
-Case keys: vessel, D_L, off_L, width_B, Uc_U, nav ("FULL" | "L<k>" distance horizon k ship lengths |
-"T<s>" time horizon s seconds) [or method FULL|RH with horizon_L / horizon_T],
+Case keys: vessel, D_L, off_L, width_B, Uc_U, nav ("FULL" plan once + TV-LQR | "Linf" receding horizon
+with the whole passage in view - the reference for the horizon study, identical to the other
+receding-horizon navigators except for the look-ahead | "L<k>" distance horizon of k ship lengths |
+"T<s>" time horizon of s seconds) [or method FULL|RH with horizon_L / horizon_T],
 replan_every_L, n_mc (perturbed runs, paired seeds), uncertainty, noise.
 Usage:
   python experiments/v2/run_lookahead.py --config experiments/configs/v2/lookahead.yaml --out results/v2/lookahead --workers 32
@@ -40,6 +42,9 @@ def controller_factory(c, sc, x0, meta):
     """Returns (factory, info): factory() builds a fresh controller for one closed-loop run."""
     L = meta["L"]
     nav = str(c.get("nav", c.get("method", "FULL")))
+    if nav == "Linf":                      # full-horizon receding horizon: the reference of the
+        kw = dict(replan_every=float(c.get("replan_every_L", 1.5)) * L, ds=c.get("ds", 15.0))
+        return (lambda: RecedingHorizon(sc, horizon=math.inf, **kw)), dict(H=math.inf, H_L=math.inf)
     if nav.startswith("L"):
         c = dict(c, method="RH", horizon_L=float(nav[1:]), horizon_T=None)
     elif nav.startswith("T"):

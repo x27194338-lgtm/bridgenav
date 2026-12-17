@@ -190,3 +190,122 @@ plain law on the held-out set for both hulls. Implemented in experiments/v2/aggr
   ~13.3 m vs 13.7 m full; 60 s collides; downbound 2 L (+0.4) and 3 L (+0.8) collide.
 - Commit + push of research/v2 to GitHub awaits the user's approval (blocked by the session's
   safety classifier; staged content checked: no personal data).
+
+## 2026-12-17 01:20 — reference navigator for the horizon study; plan non-uniqueness
+
+- The E2/E3 horizon comparison used the plan-once navigator (FULL) as reference, which mixes the
+  look-ahead with replanning and with the stage-2 guide-line term of the receding-horizon
+  navigators (the confound the v1 review removed with OURS-RH). Added nav "Linf" (receding horizon
+  with the whole passage in view, otherwise identical) to lookahead.yaml (120 cases) and site.yaml
+  (189 cases); the analysis uses Linf as reference (FULL if absent). Local check (GMS, D = 4L,
+  Delta = 0.5L, U_c/U = 0.4): FULL 12.11 m, Linf 11.46 m, T120 9.64 m (0.84 of Linf), L3 contact.
+- Max-min plans are not unique in the approach: against opposing currents the optimal plan can
+  swing far laterally before the first bridge (GMS, U_c/U = -0.4, D = 2L: lateral -85 ... +208 m,
+  headings up to 54 deg) because only clearance at the bridges is rewarded; the stage-2
+  (minimum-effort) re-solve failed there (IPOPT Restoration_Failed). Stage-2 failures in the local
+  subset: 2/154 (both GMS, U_c/U = -0.6). E1 margins and crossing kinematics use the stage-1 plan
+  at the bridges and are unaffected; closed-loop experiments use the executable plan.
+- New figure experiments/v2/fig_passages.py: three optimal passages (up/still/down, D = 2L) showing
+  oblique crossings with aligned hull in still water vs skewed hull downbound vs S-track upbound.
+
+## 2026-12-17 — REFOCUS (user): V2 = methodological innovation; diagnosis of failure modes
+
+User: V1 OURS has limited methodological novelty; the factor-study direction is too descriptive.
+V2 must deliver a genuine, practically grounded methodological improvement for autonomous passage
+through consecutive bridge openings in currents. Theory (Galilean/crab) becomes supporting insight.
+
+Diagnosis (experiments/v2/diag_fragility.py, diag_failures.py; GMS, D = 3L, Delta = 0.5L, W = 4B,
+v1 plan once + TV-LQR, 10 paired perturbed runs per row, v1 perturbation model):
+
+| tracker | case | scale | direction | field | all |
+|---|---|---|---|---|---|
+| v1 TV-LQR | down +0.4 | 0/10 | 1/10 | 2/10 | 4/10 |
+| v1 TV-LQR | up -0.3 | 1/10 | 1/10 | 5/10 | 7/10 |
+| v1 TV-LQR | still | 0/10 | 0/10 | 4/10 | 4/10 |
+| + integral (LQI) | down / up / still | - | - | 3 / 5 / 4 | 2 / 3 / 4 |
+| + current observer (naive) | down / up / still | - | - | 7 / 5 / 3 | 6 / 4 / 3 |
+| stiff TV-LQR (1 m, 1 deg) | down / up / still | - | - | 1 / 2 / 3 | 3 / 5 / 3 |
+
+Findings: (1) the correlated local field error (0.15 m/s, 300 m) dominates; global speed-scale
+errors (the crab-sensitivity mechanism) are minor at these levels; (2) failures are lateral DRIFT
+built up over the last ~400 m before a bridge (dn up to 19 m, correlated with the mean unexpected
+cross-current over that stretch, e.g. +0.22 m/s -> +19 m), not heading/crab errors (<= 5 deg);
+(3) better feedback helps only partly (physics: ~1 min / 200 m to remove 10 m of lateral error vs
+~50 s to build it at 0.2 m/s); (4) upbound is most fragile (more time to drift; tracker already
+loses ~4 m against the plan without perturbation).
+Conclusion for the method: a plan computed once from the nominal current cannot be made safe by
+feedback alone; the ship must use what it observes (the field is correlated over ~300 m, so the
+current measured on the approach predicts the current at the bridges), replan the whole passage
+frequently, and budget the remaining uncertainty explicitly -> adaptive, risk-calibrated planning,
+made affordable by a convex corridor formulation (notes/v2_method.md, to be updated).
+
+## 2026-12-17 (cont.) — data calibration, closed-loop risk model, policy, new planner
+
+**Real current uncertainty (calib_current_uncertainty.py).** Three USGS ADCP surveys at the
+Poplar Street/MacArthur bridges (2016-05, 2020-08, 2024-05; mean along-channel speed 1.49, 1.17,
+1.78 m/s). Prior survey scaled to the true mean speed vs true survey: residual rms 0.06-0.18 m/s
+(along), 0.05-0.13 m/s (across), i.e. 4-10 % and 3-7 % of the mean speed; e-folding distance
+60-80 m along and 30-50 m across the channel. Leave-one-transect-out error 0.13-0.32 / 0.11-0.19.
+The v1 perturbation model (0.15 m/s per component, Fourier field with wavelengths 200-600 m,
+first zero of the correlation at ~115 m) is of the same order; the measured field is rougher.
+
+**Closed-loop risk model (stochlin.py, diag_linear.py).** Arc-length linearisation along the plan
+with current-velocity and encountered-acceleration errors as inputs, TV-LQR closed loop, sensor
+noise; covariance of the stacked error from the field model. Predicted vs nonlinear MC (v1 tracker,
+n = 10): P(contact) 0.40/0.40 (down, all), 0.63/0.70 (up, all), 0.32/0.40 (still); scale- and
+direction-only cases 0.00/0.00, 0.07/0.10. Linearisation 0.4 s. Fails only where the rudder would
+saturate (stiff tracker upbound: predicted rudder sd 85 deg).
+
+**Causal current-feedback policy (policyopt.py).** SOCP in the innovation form. Without
+measurement noise: degenerate (exact cancellation, rudder sd 10^4 deg once noise is added) ->
+measurement noise must be in the model (completion of squares with C + eta^2 I keeps the SOCP
+sparse). With eta = 0.025-0.03 m/s per station: linear P(contact) 0.40 -> 0.01 (down),
+0.63 -> 0.06-0.11 (up), 0.32 -> 0.00 (still), SOCP 10-15 s. Nonlinear MC (20 paired runs, v1 plan,
+sensor 0.07 m/s per 0.5 s sample): contacts 9 -> 2, 14 -> 4, 10 -> 0; median clearance 0.9 -> 6.2,
+0.0 -> 4.3, 0.5 -> 8.3 m. Max rudder reaches 35 deg (saturation explains part of the gap to the
+linear prediction).
+
+**v1 plan pathology.** The upbound v1 plan (exec stage 2, Solve_Succeeded) sails a loop to
+n = 348 m with heading +-60 deg on the approach (max-min objective is blind away from the binding
+opening); the TV-LQR cannot follow it (15.9 m lateral error, clearance 13.08 -> 9.18 m in the
+unperturbed run). Downbound and still-water plans are tracked within 0.2 m.
+
+**New planner: risk-calibrated passage planning by SCP (rcp.py).** Nominal phase (z = 0): from an
+ILOS initial guess, 5-6 LP-like iterations, ~5 s: 12.70 m (still; v1 NLP 12.02 exec / 12.52
+stage 1) and 10.41 m (down +0.4; v1 9.90). Risk phase (z = 2, policy): down +0.4 converges to a
+risk margin of 5.20 m (nominal clearance 6.94 m: the plan trades 3.5 m of nominal clearance for
+lower dispersion), linear P(contact) ~0, ~110 s. Generalised to block measurements/policy
+(z = P W + e, innovation form on z) for long passages (St. Louis).
+
+## 2026-12-17 (cont.) — nonlinear validation, St. Louis, and the error-model decision
+
+**Four-method comparison (dev_compare.py, GMS D = 3L, v1 band-limited error field, 20 paired runs).**
+Contacts V1 / V1+POL / RCP0 / RCP: down 9/2/9/2, up 14/6/8/1, still 10/0/9/1 -> 33/60, 8/60,
+26/60, 4/60. RCP0 (nominal SCP) alone does not help; the policy does; joint RCP is best upbound
+(no approach loop). Block-2 policy: 5/60 at half the time; z_d = 3: 7/60 (not better).
+
+**St. Louis.** Nominal SCP: 74.37 m in 37 s (v1: 73.85 m executed, minutes). Risk phase with block-3
+policy: 288 s. Survey swap smoke (plan 2020 -> sail 2024, nominal run): RCP 68.1 m vs V1 60.6 m
+and RCP0 60.4 m. Bug found and fixed in run_rcp_site.py: a closure captured the loop variable `sd`
+(seed) as the sensor noise -> spurious contacts in the first smoke.
+
+**Error-model decision (important).** The policy kernel optimised for the v1 band-limited field
+(12 modes, wavelengths 200-600 m, oscillating correlation) alternates in sign with the field's
+period: it exploits the oscillation. Survey residual correlations decay monotonically to ~0.1 within
+~120 m along the channel, with irregular structure (secondary maxima, negative values across the
+channel only beyond ~250 m, few data pairs). Test with a monotone squared-exponential field
+(ell = 50 m, e-fold 71 m, matched to the data), 20 runs (dev_se.yaml): V1 7/20 (down), 13/20 (up);
+RCP planned for the band model 6/20, 8/20 (predicted risk far too optimistic); RCP planned for the
+SE model 0/20, 3/20. => The policy works when its error model has the right correlation structure
+and loses most of its advantage otherwise. Decision: the main error model of all experiments
+(diagnosis, benchmark, St. Louis statistical, survey-swap planner) is the calibrated SE field
+(0.15 m/s, ell = 50 m, scale 10 %, direction 3 deg); the band-limited field becomes a mis-specified
+truth in the robustness experiment. The paper reports the dependence on a calibrated error model as a
+finding and a requirement. (The earlier package version with the band model must not be run.)
+
+**Diagnosis re-run under the calibrated SE field (10 seeds, GMS D = 3L; field_se / all_se, down/up/still):**
+TV-LQR 3/6/5 and 5/8/5; LQI 4/6/8 and 4/5/8 (no consistent gain); crab compensation from a 20 s
+current estimate (CO) 8/7/7 and 8/5/7 (worse in 5 of 6). Linear model, stiff gains (1 m, 1 deg): rudder
+sd up to 97 deg upbound; still/down predicted P 0.32 -> 0.22, 0.41 -> 0.28. diag_failures (still,
+SE): failed runs drift 8-17 m at the opening, correlated with the mean cross-current error over the
+last 400 m, heading error <= ~5 deg. Section 4 of the manuscript updated to these numbers.
