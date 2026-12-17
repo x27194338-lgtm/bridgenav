@@ -1,0 +1,28 @@
+# v2 addition E3 (ON HOLD): operating envelope -- failure rate and clearance quantiles against the strength
+# of the following current where the designs differ (GMS, D = 3L, offset 0.5L, W = 4B). The local analytic
+# sweep (experiments/v2/info_value.py) gives the model-predicted envelope; this verifies it in simulation.
+# Includes the mainstream certainty-equivalent competitor RH-CE (NMPC re-planned every ship length with an
+# on-board current estimate) with 25 runs per point (chunk 0 only; about 2 CPU-min per run).
+# 7 currents x (9 navigators x 4 chunks + RH-CE) = 259 cases (Uc/U = 0.8 duplicates rcp_bench: one table).
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  width_B: 4.0
+  vessel: gms
+  D_L: 3.0
+  n_mc: 25
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+grid:
+  Uc_U: [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
+  method: [V1, LQG, HFB, POL, POL0, RCP, FUS-RCP, HIST-RCP, CC-LQG, RH-CE]
+  seed_base: [0, 25, 50, 75]
+exclude:
+  - {method: RH-CE, seed_base: 25}
+  - {method: RH-CE, seed_base: 50}
+  - {method: RH-CE, seed_base: 75}

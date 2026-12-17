@@ -1,0 +1,32 @@
+# v2 addition E4 (ON HOLD): the new navigators against REAL survey-to-survey errors in tight openings
+# (as rcp_semireal; plans linked to rcp_semireal/plans, paired seeds).
+# 2 geometry variants x 2 discharge cases x 6 ordered survey pairs x 2 directions x 4 placements x 3 navigators
+# = 576 cases x 10 runs.
+fixed:
+  vessel: gms
+  off_L: 0.5
+  width_B: 4.0
+  approach_L: 4.0
+  exit_L: 3.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  n_mc: 10
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+  seed_base: 0
+grid:
+  geom:
+    - {name: real, D_L: 3.0}
+    - {name: tight, D_L: 2.0, speed: 1.11}
+  prior: ["2016", "2020", "2024"]
+  truth: ["2016", "2020", "2024"]
+  direction: [1, -1]
+  n0: [-90.0, -30.0, 30.0, 90.0]
+  discharge: [known, uncertain]
+  method: [FUS-RCP, HIST-RCP, CC-LQG]
+exclude:
+  - {prior: "2016", truth: "2016"}
+  - {prior: "2020", truth: "2020"}
+  - {prior: "2024", truth: "2024"}

@@ -1,0 +1,21 @@
+# v2 addition E3b (ON HOLD): second difficulty axis of the operating envelope -- the clear width of the openings
+# at the strongest feasible benchmark current (GMS, D = 3L, Uc/U = +0.8); W = 4B is in rcp_bench/rcp_envelope.
+# 4 widths x 7 navigators x 4 chunks = 112 cases.
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  vessel: gms
+  D_L: 3.0
+  Uc_U: 0.8
+  n_mc: 25
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+grid:
+  width_B: [3.0, 3.5, 4.5, 5.0]
+  method: [V1, LQG, HFB, RCP, FUS-RCP, HIST-RCP, CC-LQG]
+  seed_base: [0, 25, 50, 75]

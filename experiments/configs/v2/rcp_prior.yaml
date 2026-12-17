@@ -1,0 +1,30 @@
+# v2 addition E2c (ON HOLD): sensitivity of the information-robust design to its own design choice, the prior of
+# the speed-log errors (1 sd of scale, misalignment): a calibrated-log prior (0.5 %, 0.25 deg) and a
+# conservative one (4 %, 3 deg); the default (2 %, 1 deg) is in rcp_sensor / rcp_info_robust. Truths: the nominal
+# log and three error tiers of rcp_sensor. GMS, D = 3L, three currents; paired seeds as rcp_robust.
+# 2 priors x 4 truths x 3 currents x 4 chunks = 96 cases.
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  width_B: 4.0
+  vessel: gms
+  D_L: 3.0
+  n_mc: 25
+  z: 2.0
+  block: 2
+  sensor_sd: 0.07
+  plan_sensor_sd: 0.07
+  method: FUS-RCP
+grid:
+  Uc_U: [-0.3, 0.4, 0.8]
+  log_prior: [[0.005, 0.25], [0.04, 3.0]]
+  truth:
+    - {name: nominal}
+    - {name: log_cal, log_bias: {log_scale: 0.003, log_misalign_deg: 0.2}}
+    - {name: log_day, log_bias: {log_scale: 0.02, log_misalign_deg: 1.0}}
+    - {name: log_gyro, log_bias: {log_scale: 0.02, log_misalign_deg: 3.0}}
+  seed_base: [0, 25, 50, 75]

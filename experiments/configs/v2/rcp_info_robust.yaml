@@ -1,0 +1,34 @@
+# v2 addition E2a (ON HOLD): the new navigators under the 11 mis-specified truths of rcp_robust (GMS, D = 3L,
+# Uc/U in {-0.3, +0.4, +0.8}); plans linked to rcp_robust/plans, paired seeds as rcp_robust.
+# 11 truths x 3 currents x 3 navigators x 4 chunks = 396 cases.
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  width_B: 4.0
+  vessel: gms
+  D_L: 3.0
+  n_mc: 25
+  z: 2.0
+  block: 2
+  sensor_sd: 0.07
+  plan_sensor_sd: 0.07
+grid:
+  Uc_U: [-0.3, 0.4, 0.8]
+  method: [FUS-RCP, HIST-RCP, CC-LQG]
+  truth:
+    - {name: field_half, unc: {field_factor: 0.5}}
+    - {name: field_double, unc: {field_factor: 2.0}}
+    - {name: ell_half, unc: {ell_factor: 0.5}}
+    - {name: ell_double, unc: {ell_factor: 2.0}}
+    - {name: band, unc: {spectrum: band, ell: 300.0, K: 12}}
+    - {name: scale_20, unc: {sd_scale: 0.20}}
+    - {name: dir_5, unc: {sd_dir_deg: 5.0}}
+    - {name: sensor_015, sensor_sd: 0.15}
+    - {name: sensor_030, sensor_sd: 0.30}
+    - {name: log_bias, log_bias: {log_scale: 0.02, log_misalign_deg: 1.0}}
+    - {name: rudder_080, rudder_gain: 0.8}
+  seed_base: [0, 25, 50, 75]

@@ -71,6 +71,9 @@ class RCPConfig:
     r_w: float = 1 / math.radians(8) ** 2
     sensor_noise: dict = field(default_factory=lambda: dict(pos=0.5, psi=math.radians(0.2), r=math.radians(0.01), v=0.05))
     freeze_plan: bool = False          # risk phase optimises the policy only (two-step ablation POL0)
+    fixed_policy: str | None = None    # "h2": plan optimised for the closed loop of the H2 (LQG) current
+                                       # feedback, recomputed at every linearisation (stochastic-MPC-style
+                                       # tightening with a fixed pre-stabilising feedback; needs policy=False)
     verbose: bool = False
 
 
@@ -258,8 +261,13 @@ class RiskCalibratedPlanner:
                 P = lm.A[k] @ P
             Phi[k], Gm[k] = P, g
         P, H, eta_q, bmask = self.blocks()
-        return dict(plan=plan, lm=lm, K=K, T0=T0, Sn=Sn, Su=Su, C=C, Psi=Psi, Phi=Phi, Gm=Gm, P=P, H=H,
-                    eta_q=eta_q, bmask=bmask)
+        mp = dict(plan=plan, lm=lm, K=K, T0=T0, Sn=Sn, Su=Su, C=C, Psi=Psi, Phi=Phi, Gm=Gm, P=P, H=H,
+                  eta_q=eta_q, bmask=bmask)
+        if c.fixed_policy == "h2":
+            from .policyopt import optimize_policy_h2
+            h2 = optimize_policy_h2(lm, K, C, T0, eta=c.eta, q=c.q, r_w=c.r_w, lag=c.lag)
+            mp["Lst"] = h2["L"]                # station-level policy on the measured station currents
+        return mp
 
     def blocks(self):
         """Measurement/policy blocks of cfg.block stations: P (2Q, nw) averaging matrix of the station
@@ -310,8 +318,17 @@ class RiskCalibratedPlanner:
             BL = B0 @ Lam
             Y = A0 + BL @ P
             return np.einsum("ij,jk,ik->i", Y, C, Y) + np.sum((BL * eta_q) ** 2, axis=1)
-        var = var_of(a, bB) + sn
-        vu = var_of(U0, gB) + mp["Su"]
+
+        def var_fixed(A0, B0st):      # fixed station-level policy on station means (noise eta per station)
+            BL = B0st @ mp["Lst"]
+            Y = A0 + BL
+            return np.einsum("ij,jk,ik->i", Y, C, Y) + self.cfg.eta ** 2 * np.sum(BL ** 2, axis=1)
+        if Lam is None and mp.get("Lst") is not None:
+            var = var_fixed(a, beta) + sn
+            vu = var_fixed(U0, Gam) + mp["Su"]
+        else:
+            var = var_of(a, bB) + sn
+            vu = var_of(U0, gB) + mp["Su"]
         return np.sqrt(np.maximum(var, 0)), np.sqrt(np.maximum(vu, 0)), a, bB, sn, U0, gB
 
     def violations(self, X, d):
@@ -328,16 +345,20 @@ class RiskCalibratedPlanner:
             vb += max(lo - (X[k, 0] + cL + eL * X[k, 1]), 0.0) + max(X[k, 0] + cR + eR * X[k, 1] - hi, 0.0)
         return float(vr), float(vh), float(vb)
 
-    def merit(self, its, sig, d, mreg=0.0, X=None):
+    def merit(self, its, sig, d, mreg=0.0, X=None, sigu=None):
         """min_i (c_i - z sigma_i) - w_e |d|^2 - w_M |M|^2 - exact penalties of the softened
         constraints (|M|^2 of the policy's innovation form is passed in as mreg: the same
-        regularisation as in the subproblem objective)."""
+        regularisation as in the subproblem objective). With a fixed policy (cfg.fixed_policy) the
+        rudder reserve is softened as well: its violation (sigu: rudder std) is penalised like the rate."""
         c = self.cfg
         c0 = np.array([it["c0"] for it in its])
         m = float(np.min(c0 - c.z * sig)) - c.w_e * float(np.sum(d ** 2)) - c.w_M * mreg
         if X is not None:
             vr, vh, vb = self.violations(X, d)
             m -= c.w_rate * vr + c.w_head * vh + c.w_bank * vb
+        if c.fixed_policy and sigu is not None:
+            dmx = math.radians(c.d_max_deg)
+            m -= c.w_rate * float(np.sum(np.maximum(c.z_d * sigu - (dmx - np.abs(d)), 0.0)))
         return m
 
     def subproblem(self, x0, X, d, mp, its, L_prev, rho):
@@ -418,7 +439,12 @@ class RiskCalibratedPlanner:
             obj_reg = obj_reg + c.w_M * cp.sum_squares(Mm)
         else:
             cons.append(lin_c[sel] - c.z * sig[sel] >= t)
-            cons.append(c.z_d * sigu <= dmx - cp.abs(dv))
+            if c.fixed_policy:     # a fixed gain may not leave the reserve for any plan: exact penalty
+                su = cp.Variable(N, nonneg=True)
+                cons.append(c.z_d * sigu <= dmx - cp.abs(dv) + su)
+                obj_reg = obj_reg + c.w_rate * cp.sum(su)
+            else:
+                cons.append(c.z_d * sigu <= dmx - cp.abs(dv))
         prob = cp.Problem(cp.Maximize(t - obj_reg), cons)
         t0 = time.time()
         try:
@@ -445,7 +471,7 @@ class RiskCalibratedPlanner:
         mp = self._maps(X, d)
         its = self.items(X)
         sig, sigu, *_ = self._sigma_items(its, mp, L)
-        phi = self.merit(its, sig, d, mreg, X)
+        phi = self.merit(its, sig, d, mreg, X, sigu=sigu)
         rho = np.array([math.radians(c.tr_d_deg), c.tr_n, math.radians(c.tr_psi_deg)])
         hist.append(dict(phase=tag, it=0, merit=phi, min_c0=min(i["c0"] for i in its), time=time.time() - t_start))
         if log:
@@ -466,8 +492,8 @@ class RiskCalibratedPlanner:
             Xn, dn = self.shoot(x0, sol["d"], Xref=Xp, K=mp["K"])
             its_n = self.items(Xn)
             mp_n = self._maps(Xn, dn)
-            sig_n, *_ = self._sigma_items(its_n, mp_n, sol["L"])
-            phi_n = self.merit(its_n, sig_n, dn, sol["mreg"], Xn)
+            sig_n, sigu_n, *_ = self._sigma_items(its_n, mp_n, sol["L"])
+            phi_n = self.merit(its_n, sig_n, dn, sol["mreg"], Xn, sigu=sigu_n)
             ratio = (phi_n - phi) / max(pred - phi, 1e-6)
             acc = phi_n > phi - 1e-6 and ratio > 0.1
             hist.append(dict(phase=tag, it=j, merit=phi_n, pred=pred, ratio=ratio, accepted=bool(acc), rho=rho.tolist(),
@@ -543,6 +569,11 @@ class RiskCalibratedPlanner:
             BL = bB @ Lam
             Z = mp["P"] @ Wz + mp["eta_q"][:, None] * rng.standard_normal((len(mp["eta_q"]), n))
             dc += BL @ Z
+        elif mp.get("Lst") is not None:        # fixed station-level policy (fixed_policy="h2")
+            beta = np.array([it["g"] @ ((1 - it["a"]) * mp["Psi"][it["k"]][:, :2] + it["a"] * mp["Psi"][it["k"] + 1][:, :2]).T
+                             for it in its])
+            BL = beta @ mp["Lst"]
+            dc += BL @ (Wz + self.cfg.eta * rng.standard_normal((nw, n)))
         cmin = (np.array([i["c0"] for i in its])[:, None] + dc).min(axis=0)
         return cmin
 
@@ -564,5 +595,7 @@ class RiskCalibratedPlanner:
         """Equivalent station-level policy L (N, nw): delta += L_k W_hat (for b = 1 equals Lam)."""
         mp, Lam = res["maps"], res["L"]
         if Lam is None:
+            if mp.get("Lst") is not None:      # fixed H2 policy of the final linearisation
+                return mp["Lst"]
             return np.zeros((self.N, 2 * (self.N + 1)))
         return mp["H"] @ Lam @ mp["P"]

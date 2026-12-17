@@ -452,3 +452,83 @@ policy family +8.2 points (optimistic). Findings and fixes:
 - Real-current benchmark, UNCERTAIN discharge (tight variant, 12 configurations x 6 runs): failures V1 5/72 (in 3
   configurations), LQG 1/72, POL0 0/72, RCP 0/72; 5 % clearance quantile 0.0 / 0.9 / 1.8 / 3.0 m. Same ordering as
   the synthetic benchmark, with measured (non-Gaussian, out-of-sample) pattern errors.
+
+## 2026-12-17 (cont.) — FULL V2 RESULTS (server, commit 9ce131d from code 8ab2c69): analysis
+Full write-up: notes/v2_results_analysis.md; numbers: experiments/v2/analyse_v2_results.py (raw records only).
+- Integrity: 3,971/3,971 cases complete (23 no-plan cases kept as failures); summaries re-generated locally are
+  identical; the 48 robustness cases reused from the benchmark (V1, HFB under sensor-noise truths) are valid
+  (scene-keyed seeds, no current sensor in either) and identical; 12 independently simulated overlaps bit-identical.
+  HFB's policy SOCP was infeasible in GMS D3 upbound (falls back to V1 there: 14 of its 37 feasible failures).
+- Feasible scenes (23; GMS D2 +0.8 flagged infeasible: everyone fails 89-100 %): failures of 2300 V1 193, RCP0 152,
+  POL 61, HFB 37, LQG 27, POL0 16, RCP 5 (GMS 0, KVLCC2 5). RCP vs LQG 27:5 (p 1e-4), vs POL0 15:4 (p 0.02) -- but
+  concentrated in GMS D3 +0.8 (16:0 and 15:0); without it 11:5 and 0:4. Scene-level q05: RCP > LQG in 21/23 scenes
+  (median +1.7 m); RCP vs POL0 12:6 (+0.1 m), RCP vs POL 14:9.
+- Mechanism: the coherent error (2.3 deg direction above all) causes the drift; feedback that anticipates it removes
+  most of the risk, whether from the measured current (LQG) or from the drift history (HFB ~ LQG once its infeasible
+  scene is set aside). Risk objective > H2 objective when the plan suits it (POL vs LQG downbound 3:22) and breaks
+  down on the upbound loop plans (54:1). Joint design keeps plan and policy compatible; no general extra margin.
+- RCP's failure modes: rudder saturation on the tanker (all 5 failures, rudder > 20 deg for 51-74 % of the passage);
+  speed-log bias (2 % / 1 deg: RCP 65 % at +0.8, worse than V1 50 %, HFB 18 %); unmodelled field structure (x2
+  amplitude, band-limited field: everyone degrades, RCP still best).
+- Semireal: real pattern mismatch matters with known discharge (V1 25 % / 15 %); RCP best or tied (0.4 / 4.2 / 0 /
+  0 %), POL equal; low power at configuration level; predicted risk 2-4x too low with real cross-regime errors.
+  St. Louis: no contacts by anyone; failures only in the 2024 high-water upbound scene (propulsion limit).
+- CORRECTIONS to earlier local conclusions: RCP 0/150 -> 5/2300; history feedback is not "worse and fragile"; known
+  discharge does not remove the real-error failures. Manuscript statements in 07/08 to revise (list in the analysis).
+- Recommended next direction (not started): bias-aware fusion of measured current and drift history in the risk-
+  optimal design; then a passage-level rudder budget; evaluation by difficulty sweeps instead of a fixed grid.
+
+## 2026-12-17 (cont.) — literature reassessment (user-supplied papers) — notes/v2_literature_reassessment.md
+Read in full: Zuo et al. 2026 (OE 352:124509, AIS behaviour at the Nanjing Yangtze River Bridge; in refs.bib),
+Rose et al. REVISE (arXiv 2411.13369 / ACC 2025; in refs.bib), Wang et al. 2025 (OE 328:121074, EF-NMPC = EKF
+identification + fixed-time disturbance observer + NMPC; not yet cited).
+- Thesis adopted for the narrative: pier-contact risk is an information-and-allocation problem (coherent current
+  errors seen too late by tracking; anticipate them from measured current or drift; allocate corrective authority to
+  the openings; residual risk is then information-limited: RCP within 0.5 m median of the prescient bound).
+- Positioning: HFB = the state-history controller class of Ridderhof & Tsiotras / REVISE (with our risk objective);
+  field linearisation is not our bottleneck (dispersion 1-4.5 m << ell 28 m), vehicle/actuator nonlinearity is;
+  [W] represents certainty-equivalent, mean-tracking-error control (IAE/ITAE) -- our objective is the tail clearance
+  at the piers; AIS funnel in [Z] (95 % lane 240 -> 90 m at the span) is a parallel and a testable prediction, not
+  evidence.
+- Recommended (not started): (1) narrative/analysis changes, margins primary; (2) fused current + drift-history
+  design with log bias in the error model; (3) operating-envelope sweep in the discriminative regime with RH-CE at
+  full power; (4) saturation reporting and cheap mitigation.
+
+## 2026-12-17 (cont.) — fresh look: information robustness, new competitor, envelope (local; server on hold)
+Organised in manuscript/ (README, paper.md, findings.md F1-F13, literature.md, experiments.md).
+- Literature sweep (verified): IMO MSC.96(72) speed-log limits (2 % or 0.2 kn, ideal conditions; athwartship
+  optional); Pollard & Read 1989: calibrated misalignment < 0.2 deg / scale < 0.3 %, day-to-day 1 deg / 2 % ->
+  our log_bias truth is a TYPICAL uncalibrated state. Competitor classes: stochastic MPC with fixed feedback
+  (Hewing & Zeilinger 2018), observer+NMPC (Abdelaal 2018), tube MPC; chance-constrained SCP (Lew 2020). No prior
+  work on consecutive openings under current uncertainty; Yao et al. 2026 (Ocean Eng 377) still to read.
+- New formulation (src/bridgenav/infoset.py): augmented error (W, log scale b, misalignment eps); measured
+  current, purified drift history, fused; closed-form evaluation under a fixed bias; prescient bounds per set.
+  The closed form reproduces V2's log-bias simulation (RCP 61 vs 65 %, POL 38/43, LQG 33/38, HFB 20/18, V1 57/50
+  at D3 +0.8); exception: V1 loop plans upbound (LQG 1 % vs 32 %).
+- New navigators (run_rcp_bench INFO_FAMILY): FUS-RCP, HIST-RCP, FUS-V1 (trackers.FusedPolicyTracker) and CC-LQG
+  (RCPConfig.fixed_policy="h2": plan tightened for the fixed H2 feedback, rudder reserve softened).
+- Local pilots, 5 GMS scenes x 100 paired runs (seeds = V2; V1/RCP runs reproduce the server exactly), failures
+  of 500 nominal / under log bias: FUS-RCP 0/1, RCP 0/74, HIST-RCP 1/3, CC-LQG 18/97, LQG 25/94, HFB 26/31,
+  FUS-V1 38/28, POL 42/69. FUS-RCP has the largest 5 % clearance in 4/5 (nominal) and 5/5 (bias) scenes.
+- Variance decomposition (mechanism_decomp.py): coherent part 79-89 % of the binding-item variance under
+  tracking; LQG leaves 1.5-3.8 m coherent sd at the piers vs 0.4-1.8 m for risk-optimal designs (allocation).
+- Model-predicted operating envelope (GMS D3, Uc at 1 % risk): LQG 0.53 U, RCP 0.75 U (0.55 U under log bias),
+  FUS-RCP 0.77 U (0.75 U under bias).
+- Server additions prepared, ON HOLD: scripts/run_v2_info.sh + configs rcp_info_bench / rcp_info_robust /
+  rcp_sensor / rcp_envelope / rcp_info_semireal (2088 cases, ~30 core-h; plans linked to the V2 caches for
+  pairing); check_complete.py --set info. Still to write: the E1-E4 aggregator.
+- Bug found and fixed in my own script: result files named with one decimal of Uc/U (0.85 overwrote 0.8);
+  re-run; all names now two decimals.
+
+## 2026-12-17 (cont.) — programme review, aggregator, smoke; pushed for the server run (user request)
+- Evidence standards taken from the three papers (factorial ablation as in REVISE; component validation and
+  parameter sweeps as in Wang 2025; replication across conditions and analysis choices as in Zuo 2026) and
+  applied to the whole programme (manuscript/experiments.md: claim map, factor map, gaps, pre-specified plan).
+- Gaps closed without redesign: RH-CE at full power in the envelope and under the day-to-day log error; design-
+  prior sensitivity of FUS-RCP (rcp_prior); rudder reserve z_d = 4 on the tanker (rcp_reserve); width sweep
+  (rcp_envelope_width); closed-form study on all 24 scenes (analytic step). Additions: 2,354 cases + analytic,
+  about 50 core-h; all synthetic additions share rcp_bench's plan cache (paired with V2 run by run).
+- experiments/v2/aggregate_info.py: claim-organised report (sections A-G) with the pre-specified comparisons
+  (B1-B6, I1, I3; Holm), envelope crossings and figure.
+- Minimal local smoke (GMS D3 +0.8, 2 runs per case, cached plans; every addition path incl. RH-CE under log bias,
+  z_d = 4, width 4.5B, one semireal configuration, the analytic step): all cases ok, AGGREGATE OK. 28 tests pass.

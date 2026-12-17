@@ -218,6 +218,74 @@ class HistoryPolicyTracker(PlanTracker):
         return out
 
 
+class FusedPolicyTracker(PlanTracker):
+    """TV-LQR tracking plus an optimised causal feedback on BOTH information sources (bridgenav.infoset):
+    per station j, the mean measured current error (2 rows, as PolicyTracker) followed by the purified
+    deviation history (n, psi, v, r; 4 rows, as HistoryPolicyTracker); delta = delta_ref - K e + L_k y.
+    The policy L (N, 6 nst) is designed with the speed-log scale and misalignment as uncertain constants,
+    so it can weigh the log-based current against the ship's actual drift over ground."""
+
+    def __init__(self, planner, plan, L, Psi, sensor_sd=0.07, hold_rudder=False, log_bias=None, **kw):
+        super().__init__(planner, plan, **kw)
+        self.L = np.asarray(L)
+        self.Psi = np.asarray(Psi)              # (N+1, N, 4): station deviation (n, psi, v, r) per unit v_i
+        self.hold = hold_rudder
+        self.sensor = None
+        self.sensor_sd = sensor_sd
+        self.log_bias = dict(log_bias or {})
+        self.nom = planner.sc.current
+        self.s0 = float(plan.s[0])
+        self.ds = float(plan.s[1] - plan.s[0])
+        self.nst = len(plan.s)
+        self.accc = np.zeros((self.nst, 3))     # current sums (x, y, count)
+        self.acch = np.zeros((self.nst, 5))     # deviation sums (n, psi, v, r, count)
+        self.done = np.zeros(self.nst, bool)
+        self.Y = np.zeros(6 * self.nst)
+        self.vh = np.zeros(max(self.nst - 1, 1))
+        self.vsum = np.zeros_like(self.vh)
+        self.vcnt = np.zeros_like(self.vh)
+        self.last_v = 0.0
+
+    def bind_current(self, field, rng):
+        self.sensor = CurrentSensor(field, self.sensor_sd, rng, **self.log_bias)
+
+    def __call__(self, t, st):
+        x, y, psi, u, v, r, d = st
+        super().__call__(t, st)                 # TV-LQR part; sets s_prev, last_e, _unclipped
+        s = self.s_prev
+        j = int(round((s - self.s0) / self.ds))
+        if 0 <= j < self.nst:
+            if self.sensor is not None:
+                m = self.sensor(x, y, psi, u, v)
+                vn = np.ravel(self.nom.velocity(x, y)) if self.nom is not None else np.zeros(2)
+                self.accc[j] += (m[0] - vn[0], m[1] - vn[1], 1.0)
+            self.acch[j, :4] += self.last_e
+            self.acch[j, 4] += 1.0
+        jdone = int(np.floor((s - self.s0) / self.ds - 0.5))
+        for q in range(0, min(jdone, self.nst - 1) + 1):
+            if self.done[q]:
+                continue
+            if self.accc[q, 2] > 0:
+                self.Y[6 * q:6 * q + 2] = self.accc[q, :2] / self.accc[q, 2]
+            xi = self.acch[q, :4] / self.acch[q, 4] if self.acch[q, 4] > 0 else np.zeros(4)
+            nq = min(q, len(self.vh))
+            self.Y[6 * q + 2:6 * q + 6] = xi - (self.Psi[q, :nq, :].T @ self.vh[:nq] if nq > 0 else 0.0)
+            self.done[q] = True
+        k = int(np.clip(np.floor((s - self.s0) / self.ds), 0, len(self.L) - 1))
+        vff = float(self.L[k] @ self.Y) if s >= self.s0 else 0.0
+        base = self._unclipped              # plan rudder + TV-LQR feedback
+        if self.hold:                       # plan rudder held over the interval: part of the nominal input
+            base += float(self.plan.X[k, 5] - np.interp(s, self.plan.s, self.plan.X[:, 5]))
+        self.last_v = vff
+        dm = self.pl.sc.vessel.delta_max
+        out = float(np.clip(base + vff, -dm, dm))
+        if k < len(self.vh):          # purification uses the policy feed-forward actually applied (after saturation)
+            self.vsum[k] += out - base
+            self.vcnt[k] += 1.0
+            self.vh[k] = self.vsum[k] / self.vcnt[k]
+        return out
+
+
 class PolicyTracker(PlanTracker):
     """TV-LQR tracking plus the optimised causal current feedback of policyopt:
     delta = delta_ref(s) - K(s) e + L_k W_hat, k = station interval of s.

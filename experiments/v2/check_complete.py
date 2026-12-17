@@ -33,6 +33,16 @@ EXPERIMENTS = {          # results folder -> configuration
     "rcp_site_swap": "rcp_site_swap.yaml",
     "rcp_semireal": "rcp_semireal.yaml",
 }
+INFO_EXPERIMENTS = {     # additions after the V2 analysis (scripts/run_v2_info.sh; checked with --set info)
+    "rcp_info_bench": "rcp_info_bench.yaml",
+    "rcp_info_robust": "rcp_info_robust.yaml",
+    "rcp_sensor": "rcp_sensor.yaml",
+    "rcp_prior": "rcp_prior.yaml",
+    "rcp_envelope": "rcp_envelope.yaml",
+    "rcp_envelope_width": "rcp_envelope_width.yaml",
+    "rcp_reserve": "rcp_reserve.yaml",
+    "rcp_info_semireal": "rcp_info_semireal.yaml",
+}
 SMOKE_SET = {"n_mc": 1, "iters": 3}          # overrides used by scripts/smoke_v2.sh
 
 
@@ -87,9 +97,9 @@ def check(root, name, cfg, cover=False, overrides=None):
     return out
 
 
-def check_all(root, smoke=False, only=None, verbose=True):
+def check_all(root, smoke=False, only=None, verbose=True, experiments=None):
     rep = []
-    for name, cfg in EXPERIMENTS.items():
+    for name, cfg in (experiments or EXPERIMENTS).items():
         if only and name not in only:
             continue
         p = CONFIG_DIR / cfg
@@ -113,8 +123,9 @@ def main():
     ap.add_argument("--root", default="results/v2")
     ap.add_argument("--smoke", action="store_true", help="expect the smoke subset (--cover, n_mc=1, iters=3)")
     ap.add_argument("--only", nargs="*", default=None)
+    ap.add_argument("--set", default="v2", choices=("v2", "info"), help="v2: the V2 suite; info: the additions")
     a = ap.parse_args()
-    rep = check_all(a.root, a.smoke, a.only)
+    rep = check_all(a.root, a.smoke, a.only, experiments=INFO_EXPERIMENTS if a.set == "info" else EXPERIMENTS)
     ok = bool(rep) and all(r["ok"] for r in rep)
     print("COMPLETE" if ok else "INCOMPLETE: re-run scripts/run_v2.sh (it resumes and retries failed cases)")
     sys.exit(0 if ok else 1)

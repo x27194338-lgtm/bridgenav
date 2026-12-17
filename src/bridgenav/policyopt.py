@@ -212,7 +212,7 @@ def item_mc(lm, K, cs, C, T0, Sn, L=None, eta=0.0, n=4000, rng=None, H=None, Nv=
 
 
 def optimize_policy_meas(lm, K, cs, C, T0, Sn, Su, delta0, H, Nv, st_idx, z=2.0, z_d=2.0,
-                         delta_max=math.radians(35.0), lag=1, max_items=120, band=8.0, reg=1e-4):
+                         delta_max=math.radians(35.0), lag=1, max_items=120, band=8.0, reg=1e-4, sel=None):
     """optimize_policy for a general linear measurement y = H W + nu, nu ~ N(0, diag(Nv)), whose row r
     becomes available after station st_idx[r] (rows sorted by station). Used for the history-feedback
     baseline (purified state measurements, no current sensor). Same risk objective and constraints:
@@ -232,8 +232,10 @@ def optimize_policy_meas(lm, K, cs, C, T0, Sn, Su, delta0, H, Nv, st_idx, z=2.0,
     c0 = np.array([it["c0"] for it in cs])
     sig0 = np.sqrt(np.einsum("ij,jk,ik->i", a, C, a) + s ** 2)
     score = c0 - z * sig0
-    sel = np.where((score <= score.min() + band) | (c0 <= c0.min() + 0.5 * band))[0]
-    sel = sel[np.argsort(score[sel])][:max_items]
+    if sel is None:          # critical items under the tracker alone (a caller may pass its own selection)
+        sel = np.where((score <= score.min() + band) | (c0 <= c0.min() + 0.5 * band))[0]
+        sel = sel[np.argsort(score[sel])][:max_items]
+    sel = np.asarray(sel, int)
     mask = (np.asarray(st_idx)[None, :] <= np.arange(N)[:, None] - lag).astype(float)
     M = cp.Variable((N, m))
     Mm = cp.multiply(mask, M)
@@ -255,13 +257,17 @@ def optimize_policy_meas(lm, K, cs, C, T0, Sn, Su, delta0, H, Nv, st_idx, z=2.0,
     try:
         prob.solve(solver=cp.CLARABEL)
     except Exception as e:  # noqa: BLE001
-        return dict(ok=False, status=str(e)[:200])
+        try:     # numerically harder instances (e.g. near-collinear measurements): conservative settings
+            prob.solve(solver=cp.CLARABEL, max_iter=400, tol_gap_abs=1e-6, tol_gap_rel=1e-6, tol_feas=1e-6,
+                       static_regularization_constant=1e-7)
+        except Exception:  # noqa: BLE001
+            return dict(ok=False, status=str(e)[:200])
     if M.value is None:
         return dict(ok=False, status=prob.status)
     Mv = mask * M.value
     L = np.linalg.solve(R.T, Mv.T).T * mask
     return dict(ok=prob.status in ("optimal", "optimal_inaccurate"), status=prob.status, L=L, M=Mv, t=float(tt.value),
-                Psi=Psi, time_solve=time.time() - t0)
+                Psi=Psi, sel=sel, time_solve=time.time() - t0)
 
 
 def policy_mc(res, cs, C, eta, n=4000, rng=None):

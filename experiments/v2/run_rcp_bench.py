@@ -16,7 +16,14 @@ executes the SAME v1 plan, and RCP0, POL0, CCP and RCP share the same nominal SC
   RCP0      nominal max-min plan by sequential convex programming (RCP phase 1) + TV-LQR
   POL0      RCP0 plan + risk-optimal block policy (RCP phase 2 with the plan frozen: two-step design)
   CCP       plan maximising the risk-calibrated clearance under the TV-LQR alone (RCP phase 2, no policy)
+  CC-LQG    plan maximising the risk-calibrated clearance under the closed loop of the FIXED H2 (LQG) current
+            feedback, recomputed at every linearisation (stochastic-MPC-style tightening with a fixed
+            pre-stabilising feedback; RCP phase 2 with RCPConfig.fixed_policy = "h2")
   RCP       joint risk-calibrated plan + policy
+  FUS-RCP   RCP's plan + information-robust feedback: measured current AND purified drift history, with the
+            speed-log scale and misalignment as uncertain constants (LOG_PRIOR; trackers.FusedPolicyTracker)
+  HIST-RCP  RCP's plan + bias-aware feedback on the purified drift history alone (no current sensor)
+  FUS-V1    V1's plan + the fused feedback of FUS-RCP
   V1-RH     v1 planner re-planned every `replan_every_L` ship lengths from the measured state (nominal current)
   RH-CE     as V1-RH, re-planning with the current corrected by the on-board estimate (mpcce.RecedingHorizonCE)
 Truth: uncertainty.PerturbedCurrent with the calibrated error model (UNC0: amplitudes relative to the mean
@@ -75,7 +82,9 @@ HFB_FLOOR = 3.0
 SCENE_KEYS = ("vessel", "D_L", "off_L", "width_B", "Uc_U", "approach_L", "exit_L", "pier_lat", "pier_long", "ds")
 V1_FAMILY = ("V1", "V1-LQI", "V1-STIFF", "LQG", "HFB", "POL")
 BIG_KEYS = ("X", "s", "U", "L", "Psi_h")       # plan-record entries not written to results.jsonl
-RCP_FAMILY = ("RCP0", "POL0", "CCP", "RCP")
+RCP_FAMILY = ("RCP0", "POL0", "CCP", "RCP", "CC-LQG")
+INFO_FAMILY = ("FUS-RCP", "HIST-RCP", "FUS-V1")    # information-robust feedback on a frozen plan (bridgenav.infoset)
+LOG_PRIOR = (0.02, 1.0)        # design prior of the speed-log scale (fraction) and misalignment (deg), 1 sd
 RUN_FIELDS = ["k", "clr", "contact", "grounding", "bank", "max_rudder", "frac_gt20", "time", "finished", "failure",
               "clr_bridge"]
 
@@ -273,7 +282,8 @@ def compute_rcp(m, c, sc, x0, ua, X_init=None):
     z = float(c.get("z", 2.0))
     cfg = RCPConfig(ds=float(c.get("ds", 15.0)), z=0.0 if m == "RCP0" else z, policy=(m in ("RCP", "POL0")),
                     eta=eta_of(c), block=int(c.get("block", 1)), iters=int(c.get("iters", 15)),
-                    freeze_plan=(m == "POL0"), z_d=float(c.get("z_d", Z_D)))
+                    freeze_plan=(m == "POL0"), z_d=float(c.get("z_d", Z_D)),
+                    fixed_policy=("h2" if m == "CC-LQG" else None))
     rp = RiskCalibratedPlanner(sc, error_model(ua), cfg)
     t0 = time.time()
     try:     # a given plan (RCP0's, for CCP / POL0 / RCP) is used as it is: no further nominal iterations
@@ -285,7 +295,7 @@ def compute_rcp(m, c, sc, x0, ua, X_init=None):
         rp.cfg.z = z
     cm = rp.predicted_risk(res)
     c0 = np.array([i["c0"] for i in res["items"]])
-    return dict(kind="rcp", X=p.X, s=p.s, U=p.U, L=rp.station_policy(res) if m in ("RCP", "POL0") else None,
+    return dict(kind="rcp", X=p.X, s=p.s, U=p.U, L=rp.station_policy(res) if m in ("RCP", "POL0", "CC-LQG") else None,
                 info=dict(margin=p.margin, risk_margin=float(np.min(c0 - z * res["sigma"])),
                           prescient_margin=rp.prescient_margin(res),
                           max_rudder_sd_deg=p.info.get("max_rudder_sd_deg"), cpu_nominal=res["cpu_nominal"],
@@ -321,7 +331,51 @@ def get_plan(c, sc, x0, out_dir, ua, sk=None):
         rec, cached = cached_plan(plans / f"{m}_{_sha(k0, m, model)}.pkl",
                                   lambda: compute_rcp(m, c, sc, x0, ua, X_init=r0.get("X")))
         return dict(rec, calib=True), cached
+    if m in INFO_FAMILY:
+        base_m = "V1" if m.endswith("V1") else "RCP"
+        base, cached = get_plan(dict(c, method=base_m), sc, x0, out_dir, ua, sk=sk)
+        if base.get("X") is None:
+            return base, cached
+        kb = _sha(sk, base_m, model, "base")
+        der, _ = cached_plan(plans / f"{m}_{_sha(kb, m, model, c.get('log_prior', LOG_PRIOR))}.pkl",
+                             lambda: derive_info(m, base, c, sc, ua))
+        rec = {k: v for k, v in base.items() if k not in ("L", "pred", "policy_status", "Psi_h")}
+        rec.update(der, base_kind=base.get("kind"), calib=True)
+        return rec, cached
     raise ValueError(m)
+
+
+def derive_info(m, base, c, sc, ua):
+    """Information-robust risk-optimal feedback on a frozen base plan (V1's or RCP's): the measured current
+    with the speed-log scale and misalignment as uncertain constants (prior LOG_PRIOR) fused with the purified
+    drift history (FUS-*), or the drift history alone (HIST-*); bridgenav.infoset, trackers.FusedPolicyTracker."""
+    from bridgenav import stochlin as sl
+    from bridgenav import infoset as ins
+    ds = float(c.get("ds", 15.0))
+    pl, plan = plan_objects(base, sc, ds)
+    em = error_model(ua)
+    t0 = time.time()
+    lm = sl.linearize(pl, plan)
+    cs = sl.clearance_sensitivities(pl, plan)
+    K, _ = sl.tracker_gains(pl, plan, lm)
+    T0, U0, Sn, Su = ins.augmented_maps(lm, plan, K, NOISE)
+    C = em.cov(lm.P, lm.Vnom, S=lm.s, Nn=plan.X[:, 0], theta=lm.theta)
+    sd_b, sd_e = c.get("log_prior", LOG_PRIOR)
+    Ca = ins.augmented_cov(C, sd_b=float(sd_b), sd_eps_deg=float(sd_e))
+    hist = ins.history_rows(plan, T0, Sn, NOISE, samples=float(c.get("samples_per_station", 8.0)),
+                            floor=float(c.get("hfb_floor", HFB_FLOOR)) * np.array(HFB_FLOOR_SD))
+    meas = hist if m.startswith("HIST") else ins.stack(ins.current_rows(plan, C.shape[0], eta_of(c)), hist)
+    r = ins.design(lm, K, cs, Ca, T0, Sn, Su, plan.X[:-1, 5], meas, z=float(c.get("z", 2.0)),
+                   z_d=float(c.get("z_d", Z_D)))
+    rec = dict(policy_status=r.get("status"), L=None, Psi_h=None, cpu_policy=None)
+    if r.get("ok"):
+        rec["L"] = r["L"]
+        rec["Psi_h"] = r["Psi"][:, :, list(ins.HIST_IDX)]
+        e = ins.evaluate(lm, K, cs, T0, Sn, C, r["L"], meas)
+        rec["pred"] = dict(p_contact=e["p_contact"], q05=e["q05"], risk_margin=e["margin"],
+                           prescient_margin=ins.prescient(lm, K, cs, T0, Sn, Ca, meas))
+    rec["cpu_policy"] = time.time() - t0
+    return rec
 
 
 def controller_factory(c, sc, x0, rec, ua, log_bias=None):
@@ -347,6 +401,15 @@ def controller_factory(c, sc, x0, rec, ua, log_bias=None):
     if rec is None or rec.get("X") is None:
         return None
     pl, plan = plan_objects(rec, sc, ds)
+    if m in INFO_FAMILY:
+        from bridgenav.trackers import FusedPolicyTracker, HistoryPolicyTracker
+        hold = rec.get("base_kind") == "rcp"
+        if rec.get("L") is None:          # design failed: the base plan's tracker alone
+            return lambda: PlanTracker(pl, plan)
+        if m.startswith("HIST"):
+            return lambda: HistoryPolicyTracker(pl, plan, rec["L"], rec["Psi_h"], hold_rudder=hold)
+        return lambda: FusedPolicyTracker(pl, plan, rec["L"], rec["Psi_h"], sensor_sd=sensor_sd, hold_rudder=hold,
+                                          log_bias=log_bias)
     if m == "V1":
         return lambda: PlanTracker(pl, plan)
     if m == "V1-STIFF":
@@ -422,7 +485,7 @@ def run_case(c):
 
 def cost(c):
     m = c.get("method")
-    w = {"V1-RH": 25.0, "RH-CE": 25.0, "RCP": 2.0, "HFB": 1.8, "POL": 1.5, "POL0": 1.5, "CCP": 1.3, "LQG": 1.1}.get(m, 1.0)
+    w = {"V1-RH": 25.0, "RH-CE": 25.0, "RCP": 2.0, "HFB": 1.8, "POL": 1.5, "POL0": 1.5, "CCP": 1.3, "LQG": 1.1, "CC-LQG": 1.5, "FUS-RCP": 3.0, "HIST-RCP": 2.5, "FUS-V1": 2.0}.get(m, 1.0)
     return w * (2.5 if c.get("vessel") == "kvlcc2" else 1.0) * int(c.get("n_mc", 25)) / 25.0
 
 

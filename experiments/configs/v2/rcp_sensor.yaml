@@ -1,0 +1,41 @@
+# v2 addition E2b (ON HOLD): speed-log error tiers documented for shipboard Doppler systems (Pollard & Read
+# 1989; IMO MSC.96(72)): calibrated (0.3 %, 0.2 deg), day-to-day (2 %, 1 deg; = rcp_robust log_bias), the
+# opposite sign, a gyro-level misalignment (2 %, 3 deg; beyond the fused design's 1-sd prior), and the IMO
+# speed limit as a pure scale error (0.2 kn at 2.78 m/s, about 3.7 %). GMS, D = 3L, three currents; all
+# navigators that use the log. Plans linked to rcp_robust/plans.
+# RH-CE (certainty-equivalent re-planning with the log-based current estimate) runs under the day-to-day tier
+# only, 25 runs per current: does the mainstream estimate-and-compensate class share the vulnerability?
+# 5 tiers x 3 currents x 8 navigators x 4 chunks + 3 RH-CE cases = 483 cases.
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  width_B: 4.0
+  vessel: gms
+  D_L: 3.0
+  n_mc: 25
+  z: 2.0
+  block: 2
+  sensor_sd: 0.07
+  plan_sensor_sd: 0.07
+grid:
+  Uc_U: [-0.3, 0.4, 0.8]
+  method: [V1, LQG, HFB, POL, RCP, FUS-RCP, HIST-RCP, CC-LQG, RH-CE]
+  truth:
+    - {name: log_cal, log_bias: {log_scale: 0.003, log_misalign_deg: 0.2}}
+    - {name: log_day, log_bias: {log_scale: 0.02, log_misalign_deg: 1.0}}
+    - {name: log_neg, log_bias: {log_scale: -0.02, log_misalign_deg: -1.0}}
+    - {name: log_gyro, log_bias: {log_scale: 0.02, log_misalign_deg: 3.0}}
+    - {name: log_imo, log_bias: {log_scale: 0.037, log_misalign_deg: 0.0}}
+  seed_base: [0, 25, 50, 75]
+exclude:
+  - {method: RH-CE, seed_base: 25}
+  - {method: RH-CE, seed_base: 50}
+  - {method: RH-CE, seed_base: 75}
+  - {method: RH-CE, truth: {name: log_cal, log_bias: {log_scale: 0.003, log_misalign_deg: 0.2}}}
+  - {method: RH-CE, truth: {name: log_neg, log_bias: {log_scale: -0.02, log_misalign_deg: -1.0}}}
+  - {method: RH-CE, truth: {name: log_gyro, log_bias: {log_scale: 0.02, log_misalign_deg: 3.0}}}
+  - {method: RH-CE, truth: {name: log_imo, log_bias: {log_scale: 0.037, log_misalign_deg: 0.0}}}

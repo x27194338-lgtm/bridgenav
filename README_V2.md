@@ -71,6 +71,27 @@ dependencies (cvxpy, clarabel) into the v2 environment.
 Inputs: the 2016 USGS survey is bundled (data/usgs_stl_2016, checksums in data/bundled_manifest.json);
 `scripts/v2_prepare_data.py` converts it to the 2020/2024 column layout (run automatically).
 
+### Additions after the V2 analysis (run in the same v2 checkout, after the V2 results)
+The V2 results (`results/v2/rcp_*`, committed as `9ce131d`) and their plan caches (`results/v2/*/plans`,
+on the server only) must be in place. The additions link their plan caches to those of `rcp_bench` and
+`rcp_semireal`, so every new navigator is paired run by run with the V2 navigators. If the caches were
+deleted, the plans are recomputed; they are deterministic and give the same runs.
+
+```bash
+cd ../bridgenav-v2 && git pull               # the commit after 9ce131d
+bash scripts/setup_env.sh                    # no new dependencies; refreshes the editable install
+bash scripts/run_v2_info.sh smoke            # pre-flight (every grid value once); must end with "smoke ... passed"
+tmux new -s bridgenav-v2-info
+bash scripts/run_v2_info.sh                  # about 50 core-h; resumable; ends with "AGGREGATE OK"
+bash scripts/pack_results.sh                 # results_<host>_<date>.tgz -> send it back
+```
+
+Steps: `info_bench info_robust sensor prior envelope envelope_width reserve info_semireal analytic
+info_aggregate`. For example `bash scripts/run_v2_info.sh 32 envelope` runs one step with 32 workers.
+Fused designs on the tanker need about 3 GB per worker; the `analytic` step uses at most 8 workers
+(`W_ANALYTIC=4 bash scripts/run_v2_info.sh 32 analytic` lowers it). Report:
+`results/v2/info_summary/info_report.md`. Design and analysis plan: `manuscript/experiments.md`.
+
 ## Outputs
 - `results/v2/<step>/results.jsonl` (one record per case), `run_info.json` (provenance),
   `results/v2/<step>/plans/` (cached plans and policies).

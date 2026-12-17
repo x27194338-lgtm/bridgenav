@@ -1,0 +1,24 @@
+# v2 addition E5 (ON HOLD): rudder reserve. RCP's only failures in feasible V2 scenes were saturation events on the
+# tanker. Here RCP and FUS-RCP are designed with a larger per-interval rudder reserve (z_d = 4 instead of 3) on the
+# tanker's downbound scenes (where saturation occurred), to measure the trade-off between margin, rudder use and
+# saturation failures. Paired seeds as rcp_bench (z_d = 3 runs: rcp_bench / rcp_info_bench).
+# 3 spacings x 2 currents x 2 navigators x 4 chunks = 48 cases.
+fixed:
+  approach_L: 6.0
+  exit_L: 4.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  off_L: 0.5
+  width_B: 4.0
+  vessel: kvlcc2
+  n_mc: 25
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+  z_d: 4.0
+grid:
+  D_L: [2.0, 3.0, 4.0]
+  Uc_U: [0.4, 0.8]
+  method: [RCP, FUS-RCP]
+  seed_base: [0, 25, 50, 75]
