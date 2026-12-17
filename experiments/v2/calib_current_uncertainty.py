@@ -100,10 +100,54 @@ def main():
         print(f"prior {i} -> truth {j}: scale {a:.2f}; residual rms along {rec['rms_t']:.3f}, cross {rec['rms_n']:.3f} m/s "
               f"(rel. {rec['rms_t'] / S[j]:.2f}, {rec['rms_n'] / S[j]:.2f}); e-fold along-channel {rec['efold_s_t']:.0f}/"
               f"{rec['efold_s_n']:.0f} m, across {rec['efold_n_t']:.0f}/{rec['efold_n_n']:.0f} m")
+    # along-channel correlation between ADJACENT TRANSECTS of the true survey (no interpolation): the
+    # gridded estimate above is smoothed by the linear interpolation between transects ~80 m apart
+    for rec in pairs:
+        j, i = rec["truth"], rec["prior"]
+        a = rec["scale_ratio"]
+        ts = [t for t in F[j].transects if s_lo <= t[0] <= s_hi]
+        rows_t, rows_n, pos = [], [], []
+        for (sc_, pt, pn, nmin, nmax) in ts:
+            vt_j = np.interp(ng, F[j].n_grid, pt)
+            vn_j = np.interp(ng, F[j].n_grid, pn)
+            vi = np.array([F[i].velocity_sn(sc_, n) for n in ng])
+            rows_t.append(vt_j - a * vi[:, 0])
+            rows_n.append(vn_j - a * vi[:, 1])
+            pos.append(sc_)
+        RT, RN = np.array(rows_t), np.array(rows_n)
+        lag = np.diff(pos)
+
+        def lag1(Rm):
+            Rm = Rm - Rm.mean()
+            return float(np.mean(Rm[:-1] * Rm[1:]) / np.mean(Rm ** 2))
+        rec["transect_lag_m"] = float(np.mean(lag)) if len(lag) else float("nan")
+        rec["transect_corr_t"], rec["transect_corr_n"] = lag1(RT), lag1(RN)
+
+    def pool(ps):
+        """RMS relative amplitudes, mean e-folding lengths and the SE lengths ell = e-fold / sqrt(2)."""
+        rel_t = float(np.sqrt(np.mean([(p["sd_t"] / p["mean_speed_truth"]) ** 2 for p in ps])))
+        rel_n = float(np.sqrt(np.mean([(p["sd_n"] / p["mean_speed_truth"]) ** 2 for p in ps])))
+        ef_s = float(np.nanmean([p["efold_s_t"] for p in ps] + [p["efold_s_n"] for p in ps]))
+        ef_n = float(np.nanmean([p["efold_n_t"] for p in ps] + [p["efold_n_n"] for p in ps]))
+        rho = float(np.mean([p["transect_corr_t"] for p in ps] + [p["transect_corr_n"] for p in ps]))
+        lagm = float(np.mean([p["transect_lag_m"] for p in ps]))
+        ell_tr = float(lagm / np.sqrt(-2 * np.log(rho))) if 0 < rho < 1 else float("nan")
+        # spatially uniform part of the cross-channel residual, expressed as a rotation of the mean flow
+        rot = [np.degrees(np.arctan2(np.sqrt(max(p["rms_n"] ** 2 - p["sd_n"] ** 2, 0.0)), p["mean_speed_truth"])) for p in ps]
+        return dict(rel_t=rel_t, rel_n=rel_n, efold_s=ef_s, efold_n=ef_n, ell_s=ef_s / np.sqrt(2), ell_n=ef_n / np.sqrt(2),
+                    transect_corr=rho, transect_lag=lagm, ell_s_transect=ell_tr, dir_deg=float(np.sqrt(np.mean(np.square(rot)))),
+                    n_pairs=len(ps))
+    pooled = pool(pairs)
+    loo_model = {j: pool([p for p in pairs if j not in (p["prior"], p["truth"])]) for j in G}
+    print(f"pooled: rel. sd along {pooled['rel_t']:.3f}, across {pooled['rel_n']:.3f}; e-folding {pooled['efold_s']:.0f} m along, "
+          f"{pooled['efold_n']:.0f} m across (SE ell {pooled['ell_s']:.0f}, {pooled['ell_n']:.0f} m); adjacent transects "
+          f"({pooled['transect_lag']:.0f} m apart) correlation {pooled['transect_corr']:.2f} -> SE ell along {pooled['ell_s_transect']:.0f} m; direction (uniform cross residual) {pooled['dir_deg']:.1f} deg")
+    for j, m in loo_model.items():
+        print(f"  without {j}: rel. {m['rel_t']:.3f}/{m['rel_n']:.3f}, ell {m['ell_s']:.0f}/{m['ell_n']:.0f} m, direction {m['dir_deg']:.1f} deg")
     out = ROOT / "results/v2/calib_current.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    json.dump(dict(loo=loo, mean_speed=S, region=dict(s=[s_lo, s_hi], n=[n_lo, n_hi], h=h), pairs=pairs),
-              open(out, "w"), indent=1)
+    json.dump(dict(loo=loo, mean_speed=S, region=dict(s=[s_lo, s_hi], n=[n_lo, n_hi], h=h), pairs=pairs,
+                   pooled=pooled, loo_model=loo_model), open(out, "w"), indent=1)
     print("wrote", out)
 
 

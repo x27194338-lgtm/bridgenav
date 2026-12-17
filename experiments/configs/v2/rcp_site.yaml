@@ -1,6 +1,8 @@
-# v2 experiment C1: St. Louis harbour, the navigator knows the survey of the day; statistical
-# current error (v1 perturbation model) + sensor noise. GMS. 3 surveys x 2 scales x 2 directions
-# (upbound at 1.5x excluded: high water) x 5 methods x 5 seed chunks of 20 = 500 cases.
+# v2 experiment C1: St. Louis harbour, the navigator knows the survey of the day; statistical current error
+# from the calibrated model (isotropic on the curved sailing line, relative to the survey's mean speed) +
+# sensor noise. GMS. 3 surveys x (2 directions at 1.0x + downbound at 1.5x; upbound at 1.5x excluded: high
+# water) = 9 scenes x 7 navigators x 5 seed chunks of 20 = 315 cases. Per-bridge clearances separate the
+# measured bridges (Poplar Street, MacArthur) from the extrapolated ones (MLK, Eads).
 fixed:
   ds: 15.0
   n_mc: 20
@@ -8,12 +10,12 @@ fixed:
   z: 2.0
   block: 3
   iters: 10
-  unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}
+  wall: 900.0
 grid:
   survey: ["2016", "2020", "2024"]
   scale: [1.0, 1.5]
   direction: [1, -1]
-  method: [ILOS, V1, RCP0, CCP, RCP]
+  method: [ILOS, V1, LQG, POL, RCP0, CCP, RCP]
   seed_base: [0, 20, 40, 60, 80]
 exclude:
   - {direction: -1, scale: 1.5}

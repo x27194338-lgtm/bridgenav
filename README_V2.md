@@ -9,24 +9,44 @@ risk model (src/bridgenav/stochlin.py) makes the problem a sequence of second-or
 (src/bridgenav/policyopt.py, src/bridgenav/rcp.py). Method and evidence: notes/v2_method.md,
 research record: notes/v2_research_log.md, manuscript: `paper/`.
 
+Navigators (experiments/v2/run_rcp_bench.py): ILOS; V1 (nominal max-min plan, NLP) with the TV-LQR tracker and the
+remedies V1-LQI, V1-STIFF, V1-RH; three independent competitors with the same information as RCP: LQG (H2-optimal
+feedback on the measured current), RH-CE (certainty-equivalent NMPC: re-planning with the current corrected by the
+on-board GP estimate, src/bridgenav/mpcce.py) and HFB (risk-optimal feedback on purified state history, no current
+sensor); ablations POL (V1 plan + risk-optimal current feedback), RCP0 (nominal SCP plan), POL0 (two-step: RCP0 plan,
+then policy), CCP (chance-constrained plan, tracker only) and RCP (joint plan + policy).
+
 | Step | Script / config | Purpose | Cases | Est. cost |
 |---|---|---|---|---|
-| rcp_diag | `experiments/v2/run_rcp_bench.py`, `rcp_diag.yaml` | why nominal plans fail: v1 plan under each current-error component, 100 runs each | 48 | ~2 core-h |
-| rcp_bench | `experiments/v2/run_rcp_bench.py`, `rcp_bench.yaml` | 24 synthetic scenes (2 hulls x 3 spacings x 4 currents) x 8 methods, 100 paired Monte Carlo runs each | 768 | ~45 core-h |
-| rcp_extra | same runner, `rcp_bench_extra.yaml` | risk level z = 1, 3 of RCP; full-look-ahead re-planning (v1) | 36 | ~10 core-h |
-| rcp_robust | same runner, `rcp_robust.yaml` | truth differs from the planner's error model, sensor quality or rudder (9 truths) | 144 | ~8 core-h |
-| rcp_site | `experiments/v2/run_rcp_site.py`, `rcp_site.yaml` | St. Louis, three measured surveys, statistical current error | 225 | ~25 core-h |
-| rcp_swap | same runner, `rcp_site_swap.yaml` | St. Louis, REAL mismatch: plan with one survey, sail in another | 60 | ~7 core-h |
-| rcp_figs | `fig_rcp_anatomy.py`, `fig_schematics.py`, `fig_site.py`, `fig_rcp_site.py` | illustration figures (one RCP plan, a few simulations; after rcp_swap) | - | minutes |
-| rcp_aggregate | `experiments/v2/aggregate_rcp.py` | tables, figures, `rcp_macros.tex` | - | minutes |
+| rcp_calib | `experiments/v2/calib_current_uncertainty.py` | current-error statistics (pooled and leave-one-survey-out) from the three St. Louis surveys -> `results/v2/calib_current.json` (needed by rcp_site, rcp_swap, rcp_semireal) | - | ~1 min |
+| rcp_diag | `experiments/v2/run_rcp_bench.py`, `rcp_diag.yaml` | why nominal plans fail: V1 under each component of the calibrated current error, 100 runs each | 48 | ~1 core-h |
+| rcp_bench | same runner, `rcp_bench.yaml` | 24 synthetic scenes (2 hulls x 3 spacings x 4 currents) x 11 navigators, 100 paired runs each | 1056 | ~17 core-h |
+| rcp_extra | same runner, `rcp_bench_extra.yaml` | GMS, D = 2L and 3L: RCP at z = 1, 3 (100 runs); re-planning V1-RH and RH-CE (25 runs; ~1-2 min per run) | 80 | ~13 core-h |
+| rcp_robust | same runner, `rcp_robust.yaml` | truth differs from the planner's model, sensors, speed-log bias or rudder (11 truths) x 3 currents x 5 navigators | 660 | ~7 core-h |
+| rcp_site | `experiments/v2/run_rcp_site.py`, `rcp_site.yaml` | St. Louis, three measured surveys, statistical current error, per-bridge clearances | 315 | ~16 core-h |
+| rcp_swap | same runner, `rcp_site_swap.yaml` | St. Louis, REAL mismatch: plan with one survey, sail in another (12 configurations) | 84 | ~6 core-h |
+| rcp_semireal | `experiments/v2/run_rcp_semireal.py`, `rcp_semireal.yaml` | measured survey-to-survey errors in tight two-bridge geometry (2 geometries x known/uncertain discharge x 48 configurations) | 1728 | ~28 core-h |
+| rcp_figs | `fig_rcp_anatomy.py`, `fig_schematics.py`, `fig_site.py`, `fig_rcp_site.py` | illustration figures (a few plans and simulations; after rcp_swap) | - | minutes |
+| rcp_aggregate | `experiments/v2/check_complete.py`, `experiments/v2/aggregate_rcp.py` | completeness check (fails if any case is missing or failed), tables, figures, `rcp_macros.tex` | - | minutes |
 
-Total about 100 core-hours (3-4 h with 32 workers; ~2 GB RAM per worker). Plans are computed once per
-scene and method and shared by the workers through `<out>/plans/` (lock files; safe to resume).
+Total about 85-90 core-hours (3-4 h with 32 workers; ~2 GB RAM per worker, up to ~3 GB while a worker designs the
+history-feedback policy (HFB) of a KVLCC2 scene, which happens once per scene). Plans are computed once per scene and
+shared by the navigators and workers through `<out>/plans/` (lock files; safe to resume).
+
+Protocol: a run fails on contact with a pier or closed span, grounding, or an unfinished passage; a navigator whose
+planner returns no plan fails every run of the scene; no scene is excluded from pooled rates (infeasible scenes are only
+flagged); navigators are compared by exact McNemar tests on paired runs (Holm-adjusted); in the swap and measured-error
+experiments the configuration is the statistical unit. `rcp_aggregate` refuses incomplete results.
 Optional theory steps of the earlier v2 direction (`indices spacing crossflow lookahead site
 aggregate`, ~70 core-h) are kept for the supporting analysis; they are not needed for the main
 results.
 
 ## Running on the server
+
+**Do not run the experiment package of commit 327075d** (superseded after a critical review: failure definition,
+planning-failure handling, completeness check, error model, baselines). If a run from that commit was started,
+stop it and delete `results/v2/rcp_*` before running the current package. (The aggregation uses only the cases
+of the current configurations and ignores other records, but a clean start avoids any doubt.)
 
 Use a **separate clone or worktree** for v2. Do not switch the branch of the checkout in which the v1
 suite is running: its runner starts a new Python process per case, so those cases would import v2 code.
@@ -43,7 +63,7 @@ bash scripts/run_v2.sh           # main (RCP) steps; resumable (re-run the same 
 bash scripts/pack_results.sh     # results_<host>_<date>.tgz -> send it back
 ```
 
-Run single steps with `bash scripts/run_v2.sh auto rcp_site` (main steps: rcp_diag rcp_bench rcp_extra rcp_robust
+Run single steps with `bash scripts/run_v2.sh auto rcp_site` (main steps: rcp_calib rcp_diag rcp_bench rcp_extra rcp_robust
 rcp_site rcp_swap rcp_figs rcp_aggregate; theory steps: indices spacing crossflow lookahead site aggregate) or
 choose the worker count: `bash scripts/run_v2.sh 32`. `setup_env.sh` installs the two new
 dependencies (cvxpy, clarabel) into the v2 environment.
@@ -56,10 +76,11 @@ Inputs: the 2016 USGS survey is bundled (data/usgs_stl_2016, checksums in data/b
   `results/v2/<step>/plans/` (cached plans and policies).
 - `results/v2/rcp_summary/`: figures (PDF/PNG), tables (CSV/LaTeX), `rcp_report.json`, `rcp_macros.tex`.
 - Theory steps: `results/v2/summary/` (`summary_v2.json`, `results_macros.tex`).
-- Build the manuscript with the final numbers: `python scripts/build_paper.py --summary results/v2/summary`.
+- Build the manuscript with the final numbers: `python scripts/build_paper.py --summary results/v2/rcp_summary`
+  (numbers still missing from the summary are printed as red placeholders and listed as pending).
 
 ## Notes
-- Strong opposing currents (U_c/U = -0.6) produce ferry-glide plans (ground speed near zero); they are
+- Theory steps only: strong opposing currents (U_c/U = -0.6) produce ferry-glide plans (ground speed near zero); they are
   valid but their certificates are weak; `min_ground_speed` is recorded per case and the analysis
   treats them separately.
 - Bug fix relative to v1 (src/bridgenav/currents_path.py): projection of positions onto the path in

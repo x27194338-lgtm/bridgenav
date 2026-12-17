@@ -234,7 +234,7 @@ def propagate(lm: LinModel, K, D=None, L=None, noise=None, dt=0.5):
     """Deviation maps under d = -K_k x + L_k W at every sub-step of station interval k (L: (N, nw)
     causal current feedback or None). Returns T (N+1, 5, nw) with x_k = T_k W at the stations,
     U (N, nw) the rudder deviation map at the stations, and the white sensor-noise covariances
-    Sn (N+1, 5, 5) and rudder noise variances Su (N,) if noise (std devs pos, psi, r) is given;
+    Sn (N+1, 5, 5) and rudder noise variances Su (N,) if noise (std devs pos, psi, v, r) is given;
     the noise is averaged over the control periods dt within a sub-step."""
     N = len(lm.A)
     D = disturbance_maps(lm) if D is None else D
@@ -245,7 +245,8 @@ def propagate(lm: LinModel, K, D=None, L=None, noise=None, dt=0.5):
     Su = np.zeros(N)
     h = (lm.s[1] - lm.s[0]) / lm.n_sub
     if noise is not None:
-        Rn0 = np.diag([noise.get("pos", 0.0) ** 2, noise.get("psi", 0.0) ** 2, 0.0, 0.0, noise.get("r", 0.0) ** 2])
+        Rn0 = np.diag([noise.get("pos", 0.0) ** 2, noise.get("psi", 0.0) ** 2, noise.get("v", 0.0) ** 2,
+                       noise.get("v", 0.0) ** 2, noise.get("r", 0.0) ** 2])     # speed log: u and v
     for k in range(N):
         Kk = np.asarray(K[k]).reshape(1, 5)
         Tc = T[k]

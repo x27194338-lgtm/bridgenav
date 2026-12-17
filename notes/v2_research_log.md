@@ -309,3 +309,146 @@ current estimate (CO) 8/7/7 and 8/5/7 (worse in 5 of 6). Linear model, stiff gai
 sd up to 97 deg upbound; still/down predicted P 0.32 -> 0.22, 0.41 -> 0.28. diag_failures (still,
 SE): failed runs drift 8-17 m at the opening, correlated with the mean cross-current error over the
 last 400 m, heading error <= ~5 deg. Section 4 of the manuscript updated to these numbers.
+
+## 2026-12-17 (cont.) — package pushed (327075d); consistency pass while the server runs
+
+Pushed commit 327075d (research/v2) is the one the server runs. Afterwards, without touching any
+code the server executes (src/, run_rcp_*.py, configs other than comments):
+- aggregate_rcp.py: (i) calibration (CalibMAE, Fig. calibration) restricted to the navigators whose
+  execution the risk model describes (V1, V1-STIFF, RCP0, CCP, POL, RCP). V1-LQI shares the V1 plan
+  record and therefore the TV-LQR prediction, which does not describe its integral tracker; it had
+  entered CalibMAE before. New macros CalibMAELQR/Policy and CalibBiasLQR/Policy (signed:
+  simulated minus predicted). (ii) Infeasible-scene rule: a scene is infeasible if the best nominal
+  clearance of V1 and RCP0 is negative or NEITHER returned a plan (before: either). Feasible scenes in
+  which the V1 NLP found no plan are flagged (dagger, BenchNoPlan) and also excluded from the pooled
+  rates, so that these stay paired; BenchInfeasibleFail reports what happens where no passage exists.
+  Checked on a synthetic results file with all four scene categories. (iii) V1, V1-STIFF and POL solve
+  the same NLP under separate cache keys; the report now records the spread of their plan margins
+  (should be zero unless a wall-clock limit cut a solve). (iv) St. Louis planning-time macros.
+- run_v2.sh: new first step rcp_calib (calib_current_uncertainty.py, ~1 min), so that the numbers of
+  Section 3 are regenerated with the rest. README: build path corrected (rcp_summary).
+- Manuscript: Section 6 corrected against the code (POL uses one station per block; failure =
+  contact with pier, closed span or bank, the 5 m bank margin is a planning constraint; which
+  navigators the risk model predicts; navigator sets at St. Louis and for V1-RH / z = 1, 3; the
+  per-station noise assumption 0.07/sqrt(8) and the actual 4-15 samples per station). Discussion and
+  conclusions: planning times from macros instead of "about a minute" (KVLCC2 and St. Louis take
+  longer); hull-averaging statement corrected (averaging reduces sway forces but the point model
+  omits yaw moments from current gradients). A VERIFY comment placed mid-line had commented out the
+  pooled-rate sentences of Section 7.2; found with the macro-coverage check and fixed. Layout: vessel
+  table (352 pt too wide), method diagram, Eqs. (7) and (9) fixed. Build: 40 pages, no undefined
+  references, 54 pending numbers.
+
+## 2026-12-17 (cont.) — CRITICAL REVIEW before the full runs (user request); package redesigned
+
+Prompted by the user's review points; nothing of the pushed 327075d package was run at scale.
+
+**Protocol defects found and fixed**
+- Failure definition: the simulator counted only contact/grounding; an UNFINISHED passage counted as a success. Now
+  failure = contact | grounding (hull touches land) | unfinished (experiment.run_closed_loop); the 5 m bank distance is a
+  planning constraint only (paper and code now agree).
+- Planning failures ("no plan") silently removed the scene from the pooled rates (and the earlier fix only flagged them).
+  Now a navigator that cannot plan fails every run of the case; NO scene is excluded (infeasible scenes are flagged only).
+- The aggregator dropped failed (exception) cases silently and --check only tested that macros existed. New
+  experiments/v2/check_complete.py expands every config exactly as the runner and requires an ok record with n_mc runs per
+  case; aggregate_rcp.py --check fails on any missing/failed/short case.
+- Statistics: exact McNemar tests on paired runs (Holm over the comparisons with RCP); in the swap and measured-error
+  experiments the configuration (current field) is the unit (sign / Wilcoxon tests across configurations).
+- V1, V1-STIFF and POL re-solved the same NLP separately (timing-dependent differences possible): now one shared V1 plan
+  per scene; RCP0/POL0/CCP/RCP share one nominal SCP plan (CCP/RCP/POL0 start from the cached RCP0 plan).
+
+**Error model re-calibrated (major)**
+- The along-channel correlation of the survey residuals (e-folding 60-80 m) was an artefact of interpolating between
+  transects 80 m apart: residuals of ADJACENT transects are uncorrelated (corr -0.15..0.15). The along-channel correlation
+  length is below the transect spacing; across the channel (dense ensembles) e-folding 30-50 m (SE ell 28 m).
+- The main field amplitude 0.15 m/s (both components, independent of the current speed) was 2-3x the measured
+  cross-channel residual and gave still-water scenes a 0.15 m/s random current. New calibrated model (relative to the
+  current speed, RMS over the 6 pairs): along 8.2 %, across 4.1 %, ell = 28 m isotropic, direction 2.3 deg (uniform
+  cross-channel residual as rotation), speed scale 10 % (discharge uncertainty, assumption), floor 0.02 m/s.
+- calib_current_uncertainty.py now writes pooled and leave-one-survey-out statistics (loo_model) and the adjacent-transect
+  correlation; run_v2.sh step rcp_calib runs it first.
+
+**Literature (verified by DOI)**: Ridderhof & Tsiotras (2022, JGCD 45:599) already do chance-constrained covariance
+steering through a Gaussian random field with frozen-field linearisation, convexified causal state-history feedback,
+Boole-allocated chance constraints and SCP + Monte Carlo. RCP's genuinely new elements: feedback on the noisy in-situ
+MEASURED current (GNSS - log), survey-calibrated river-current errors, hull-to-pier clearance outputs, the bridge-passage
+problem and the comparison with certainty-equivalent alternatives. Convexity of the policy SOCP comes from the affine closed
+loop (purified outputs / disturbance feedback), NOT from the Cholesky change of variables; Prop. 2 is now a variance
+decomposition giving the prescient (irreducible-risk) bound min_i (c_i - z sqrt(kappa_i)).
+
+**New independent baselines (same information as RCP)**
+- LQG: TV-LQR + H2-optimal causal current feedback (policyopt.optimize_policy_h2; least squares per measurement column).
+- RH-CE: certainty-equivalent NMPC: V1 planner re-planned every L with the predicted current corrected by the GP
+  posterior mean of the measured errors (bridgenav.mpcce). ~120 s per GMS run locally.
+- HFB: risk-optimal feedback on PURIFIED STATE HISTORY, no current sensor (policyopt.optimize_policy_meas,
+  trackers.HistoryPolicyTracker) = the Ridderhof & Tsiotras information pattern. Finding: in the linear model the state
+  history is very informative and the optimal gains are huge (|L| up to ~800); with exact sway measurements the policy
+  destabilised in simulation (rudder saturation breaks the purification). With realistic speed-log noise (0.05 m/s, now
+  in the simulator for ALL navigators and in the linear model) and purification with the APPLIED feed-forward, the runs
+  pass; robustness to model mismatch is the open question the benchmark answers.
+- Ablation POL0 (two-step: RCP0 plan, then policy; RCPConfig.freeze_plan) isolates the joint optimisation.
+- Single dev scene (GMS D=3L +0.4, 2 runs): predicted contact V1 14 %, LQG 0.08 %, POL/RCP ~0 %; q05 4.3 m (LQG) vs
+  7.8-7.9 m (POL, RCP); RCP risk margin 8.3 vs POL0 7.8 m. => most of the gain is from feeding back the measured current
+  at all; the risk objective improves the tails; the joint optimisation adds little here.
+
+**Benchmarks redesigned**
+- St. Louis surveys cover only s 1940-2440 m (Poplar Street; MacArthur 100 m beyond); MLK and Eads are 1.3 km upstream
+  where the "measured" field is the first cross-section held constant -> per-bridge clearances recorded; measured bridges
+  reported separately; the swap planner uses the leave-one-survey-out error model.
+- New experiment rcp_semireal: the measured survey fields and their real mismatch mapped into the tight synthetic
+  geometry (GMS, Delta 0.5L, W 4B): variant real (D=3L, measured speeds; D=2L downbound is infeasible at 1.9 m/s) and
+  tight (D=2L, fields rescaled to 1.11 m/s); 6 pairs x 2 directions x 4 lateral placements = 48 configurations each.
+- Robustness: + direction 5 deg, speed-log bias (2 %, 1 deg), field/ell factors relative to the calibrated model.
+
+**Local validation (GMS, calibrated model, 30 paired runs; z_d = 2, before the POL0 fix)** per scene failures
+(D/L, Uc/U): V1 / LQG / HFB / POL / RCP0 / CCP / RCP
+  2 -0.3:  7 / 0 / 20 / 6 / 0 / 0 / 0      2 +0.4: 8 / 0 / 14 / 2 / 8 / 6 / 1      2 +0.8: all 30 (no passage)
+  3 -0.3:  2 / 0 / 2 / 9 / 0 / 0 / 0       3 +0.4: 4 / 0 / - / 0 / 0 / 1 / 1       3 +0.8: 13 / 5 / 6 / 1 / 13 / 17 / 1
+ILOS fails (22-30/30) in every scene; V1-LQI 0-11. Calibration (risk model): tracking-law family bias -0.4 points,
+policy family +8.2 points (optimistic). Findings and fixes:
+- POL0 returned no policy: the plan's rudder sits on the 20 deg planning bound, and "dv == d" plus "|dv| <= 20 deg" is
+  infeasible at rounding level (Clarabel failures). Fixed (bound dropped when the plan is frozen).
+- POL / HFB fail where the model predicts ~0: the failed runs all saturate the rudder (35 deg) and fail at bridge 1.
+  The per-interval rudder chance constraint with z_d = 2 is far too loose for a passage of ~50 effectively independent
+  intervals; z_d = 3 (Bonferroni, ~10 % saturation risk per passage) for all optimised policies. Tuning runs (RCP, 4
+  scenes): z_d = 3 fewer failures (0 vs 0-1/30), lower peak rudder, better q05 in 3 of 4 scenes.
+- HFB fragile: 7-13/20 failures in every robustness truth (rudder saturation; model-error amplification). Model-error
+  floor of the purified measurements tuned on development scenes (hfb_floor).
+- RCP nominal phase: a diverged "track" initialisation (finite but absurd: heading -975 deg) produced a NaN merit that
+  then won the comparison with the healthy start (NaN comparisons are false). Fixed: sanity check of the start, starts
+  with non-finite merit skipped, "no plan" if none succeeds (seen upbound at U_c/U = -0.68, real-current benchmark).
+- Real-current benchmark, KNOWN discharge (12 configurations, n0 = 0, 4 runs): no failures for any navigator, V1
+  included; min clearances V1 0.3-11 m vs RCP 0.7-11 m. The measured pattern errors alone are small; the coherent
+  speed-scale (discharge) error is what makes plans fail. Added discharge "uncertain" (10 % scale error per run,
+  planner told) as a second case of the experiment.
+- LQG (classical H2 current feedback, same information) is the strongest competitor: 0 failures in 4 of 5 feasible
+  scenes. Provisional: RCP ~ LQG overall; the measured-current information is the decisive element.
+- POL fragility diagnosed (not a bug): the V1 UPBOUND plans are "loop" plans (heading up to 60 deg off the reach,
+  330-350 m lateral excursion; along-path ground speed upbound ~0.6 m/s there). Linearised around such plans, the
+  risk-optimal feedback gets gains ~4x LQG's and its feed-forward peaks at 60-118 deg in simulation (LQG 26-29 deg)
+  -> saturation -> 7-10/30 failures, unchanged with z_d = 3. On a well-conditioned V1 plan (downbound, 23 deg) POL is
+  fine (0/30). RCP's own plans have no loops: RCP z_d = 3 0/120 in the four tuning scenes. => a risk-optimal feedback
+  needs a plan designed for it (evidence for the joint design; POL0 is the decisive comparison).
+- HFB model-error floor (tuning, z_d = 3): floor 0: 13/60, floor 1: 5/60, floor 3: 3/30 (hardest scene) failures.
+- KVLCC2 D = 4L (N ~ 187 stations): POL design 87 s / ~0.7 GB, HFB 171 s / ~1.3 GB (python heap) -- once per scene.
+- Tuning summary (GMS, D = 2L/3L, U_c/U = -0.3/+0.4, 30 runs each, failures): LQG 0/120; RCP z_d=2 2/120, z_d=3
+  0/120; POL z_d=2 17/120, z_d=3 17/120 (all upbound, loop plans); HFB z_d=3 floor 0 16/120, floor 1 7/120,
+  floor 3 5/120 -> HFB_FLOOR = 3 (the competitor's best), Z_D = 3. In these scenes LQG and RCP are equally good; any
+  difference must come from the harder scenes (strong following currents, KVLCC2), which the benchmark covers.
+- Clean ablation: CCP, POL0 and RCP re-ran the nominal phase from RCP0's plan and improved it further (smoke: POL0
+  nominal 11.90 m vs RCP0 11.48 m), so they did not start from exactly RCP0's plan. Now a given plan is used as it is
+  (nominal_iters = 0): POL0 11.473 m vs RCP0 11.476 m (re-simulation only).
+- Confirmation run (z_d = 3, HFB floor 3, POL0 fixed; 30 runs): RCP 0/30 in all five feasible GMS scenes (D = 2L, 3L;
+  -0.3, +0.4, +0.8), including D = 3L +0.8 where the first validation had RCP 1/30 and LQG 5/30.
+- CONFIRMATION RUN (final settings: z_d = 3, HFB floor 3, POL0 fixed, robust nominal phase; GMS D = 2L/3L x
+  -0.3/+0.4/+0.8, 30 paired runs; D = 2L +0.8 has no passage: all fail). Failures over the 5 feasible scenes:
+  V1 30/150, RCP0 21/150, CCP 24/150, POL 18/150, HFB 10/150, LQG 5/150, POL0 3/150, RCP 0/150; 5 % clearance
+  quantile: RCP 2.9 m, POL0 2.2 m, LQG 0.3 m, others 0. Hardest scene (D = 3L, +0.8): V1 13, LQG 5, HFB 5, POL 1,
+  POL0 3, RCP 0 (of 30). Paired RCP vs LQG: 5 vs 0 discordant runs (p ~ 0.06, not significant at this size).
+  => ordering: current feedback decisive (LQG, POL0, RCP << V1); without a current sensor worse (HFB); the risk
+  objective needs a suitable plan (POL on V1 plans 18/150) and with it improves on LQG (POL0, RCP); the joint design
+  adds a further margin (RCP vs POL0). To be confirmed at scale (server: 2400 paired runs per navigator).
+- Local smoke of the complete package (cover mode, all 7 experiments): every case ok, completeness check passed,
+  aggregation CHECK PASSED (278 macros); missing paper macros are cover-mode combinations only.
+- Real-current benchmark, UNCERTAIN discharge (tight variant, 12 configurations x 6 runs): failures V1 5/72 (in 3
+  configurations), LQG 1/72, POL0 0/72, RCP 0/72; 5 % clearance quantile 0.0 / 0.9 / 1.8 / 3.0 m. Same ordering as
+  the synthetic benchmark, with measured (non-Gaussian, out-of-sample) pattern errors.

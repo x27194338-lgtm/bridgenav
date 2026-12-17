@@ -12,6 +12,7 @@ OUT=results/v2/smoke
 C=experiments/configs/v2
 mkdir -p "$OUT"
 python scripts/v2_prepare_data.py
+python experiments/v2/calib_current_uncertainty.py > "$OUT/rcp_calib.log" 2>&1      # results/v2/calib_current.json
 S1="--cover --set n_mc=1 --set iters=3 --workers $W"
 python experiments/v2/run_rcp_bench.py --config $C/rcp_diag.yaml        --out "$OUT/rcp_diag"        $S1 2>&1 | tee "$OUT/rcp_diag.log"
 python experiments/v2/run_rcp_bench.py --config $C/rcp_bench.yaml       --out "$OUT/rcp_bench"       $S1 2>&1 | tee "$OUT/rcp_bench.log"
@@ -19,7 +20,8 @@ python experiments/v2/run_rcp_bench.py --config $C/rcp_bench_extra.yaml --out "$
 python experiments/v2/run_rcp_bench.py --config $C/rcp_robust.yaml      --out "$OUT/rcp_robust"      $S1 2>&1 | tee "$OUT/rcp_robust.log"
 python experiments/v2/run_rcp_site.py  --config $C/rcp_site.yaml        --out "$OUT/rcp_site"        $S1 2>&1 | tee "$OUT/rcp_site.log"
 python experiments/v2/run_rcp_site.py  --config $C/rcp_site_swap.yaml   --out "$OUT/rcp_site_swap"   $S1 2>&1 | tee "$OUT/rcp_swap.log"
-python experiments/v2/aggregate_rcp.py --root "$OUT" --out "$OUT/rcp_summary" --check
+python experiments/v2/run_rcp_semireal.py --config $C/rcp_semireal.yaml --out "$OUT/rcp_semireal"    $S1 2>&1 | tee "$OUT/rcp_semireal.log"
+python experiments/v2/aggregate_rcp.py --root "$OUT" --out "$OUT/rcp_summary" --check --smoke
 if [ "${2:-}" = "--theory" ]; then
   for v in gms kvlcc2; do python experiments/v2/repositioning_time.py --vessel "$v" --out "$OUT/tS_$v.json"; done
   python experiments/v2/run_spacing.py   --config $C/spacing.yaml   --out "$OUT/spacing"   --cover --workers "$W" 2>&1 | tee "$OUT/spacing.log"

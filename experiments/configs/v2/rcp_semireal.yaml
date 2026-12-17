@@ -1,0 +1,36 @@
+# v2 experiment E: measured current errors in tight openings (experiments/v2/run_rcp_semireal.py).
+# The St. Louis surveys mapped into the synthetic two-bridge geometry (GMS, offset 0.5L, openings 4B): plan
+# with the PRIOR survey (rescaled to the TRUE survey's mean speed), sail in the measured TRUE field; random are
+# only the sensor noise and, with uncertain discharge, a speed-scale error. Planner error model calibrated without
+# the true survey (calib_current.json loo_model).
+# 2 geometry variants x 2 discharge cases (known: purely real error; uncertain: + 10 % discharge error per run)
+# x 6 ordered survey pairs x 2 directions x 4 lateral placements x 9 navigators = 1728 cases x 10 runs; the
+# 192 configurations (variant, discharge, pair, direction, placement) are the units.
+fixed:
+  vessel: gms
+  off_L: 0.5
+  width_B: 4.0
+  approach_L: 4.0
+  exit_L: 3.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  n_mc: 10
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+  seed_base: 0
+grid:
+  geom:
+    - {name: real, D_L: 3.0}
+    - {name: tight, D_L: 2.0, speed: 1.11}
+  prior: ["2016", "2020", "2024"]
+  truth: ["2016", "2020", "2024"]
+  direction: [1, -1]
+  n0: [-90.0, -30.0, 30.0, 90.0]
+  discharge: [known, uncertain]
+  method: [ILOS, V1, LQG, HFB, POL, RCP0, POL0, CCP, RCP]
+exclude:
+  - {prior: "2016", truth: "2016"}
+  - {prior: "2020", truth: "2020"}
+  - {prior: "2024", truth: "2024"}

@@ -41,26 +41,19 @@ def load_runs(d):
 
 
 def executed_track(case, method, plans_dir):
+    """Executed track of one navigator in one survey-swap configuration (plans normally cached by the
+    rcp_swap step; same plan records and controllers as experiments/v2/run_rcp_site.py)."""
     import run_rcp_site as rs
-    from bridgenav.planner import PassagePlanner, PlanResult
-    from bridgenav.closedloop import PlanTracker, simulate
-    from bridgenav.trackers import PolicyTracker
+    import run_rcp_bench as rb
+    from bridgenav.closedloop import simulate
     from bridgenav.uncertainty import PerturbedCurrent
     c = dict(case, method=method)
     truth, plan_sc, x0, meta = rs.scenes(c)
-    f = Path(plans_dir) / f"{method}_{rs.plan_key(c)}.pkl"
-    from run_rcp_bench import cached_plan
-    rec, _ = cached_plan(f, lambda: rs.compute_plan(c, plan_sc, x0))    # normally cached by the rcp_swap step
-    pl = PassagePlanner(plan_sc, ds=15.0)
-    plan = PlanResult(ok=True, status=method, margin=float("nan"), s=rec["s"], X=rec["X"], U=rec["U"],
-                      xy=np.array([pl.pos(rec["X"][k], rec["s"][k]) for k in range(len(rec["s"]))]), solve_time=0.0, n_iter=0)
-    if method == "V1":
-        ctrl = PlanTracker(pl, plan)
-    else:
-        L = rec.get("L") if rec.get("L") is not None else np.zeros((pl.N, 2 * (pl.N + 1)))
-        ctrl = PolicyTracker(pl, plan, L, sensor_sd=0.07, hold_rudder=True)
+    _, ua_plan = rs.uncertainties(c)
+    rec, _ = rb.get_plan(c, plan_sc, x0, Path(plans_dir).parent, ua_plan, sk=rs.scene_key(c))
+    ctrl = rb.controller_factory(c, plan_sc, x0, rec, ua_plan)()
     rng = np.random.default_rng(12345)
-    cur = PerturbedCurrent(truth.current, rng, sd_scale=0.0, sd_dir_deg=0.0, sd_field=0.0, ell=50.0, K=64, spectrum="se")
+    cur = PerturbedCurrent(truth.current, rng, **rs.ZERO)
     if hasattr(ctrl, "bind_current"):
         ctrl.bind_current(cur, np.random.default_rng(12345 + 7919))
     v = truth.vessel
@@ -68,7 +61,7 @@ def executed_track(case, method, plans_dir):
     px, py = truth.path.to_xy(truth.s0, 0.0)
     xs[0], xs[1] = float(np.ravel(px)[0]), float(np.ravel(py)[0])
     r = simulate(v, xs, ctrl, truth.piers, truth.path, (truth.s1 or truth.path.length) - 5.0, current=cur,
-                 T_max=8000.0, dt=0.5, noise=dict(pos=0.5, psi=math.radians(0.2), r=math.radians(0.01)), rng=rng,
+                 T_max=8000.0, dt=0.5, noise=rb.NOISE, rng=rng,
                  land=truth.land, bank_left=truth.bank_left, bank_right=truth.bank_right)
     return dict(X=r.X, clr=float(r.min_clearance)), meta, truth
 
@@ -81,9 +74,10 @@ def main():
     a = ap.parse_args()
     root, out = Path(a.root), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    case = dict(survey="2024", prior="2020", scale=1.0, direction=1, ds=15.0, sensor_sd=0.07, z=2.0, block=3, iters=10,
-                unc=dict(sd_scale=0.0, sd_dir_deg=0.0, sd_field=0.0, ell=50.0, spectrum="se", K=64),
-                plan_unc=dict(sd_scale=0.10, sd_dir_deg=3.0, sd_field=0.15, ell=50.0, spectrum="se", K=64))
+    import yaml
+    cfg = yaml.safe_load(open(Path(__file__).absolute().parents[2] / "experiments/configs/v2/rcp_site_swap.yaml",
+                              encoding="utf-8"))
+    case = dict(cfg["fixed"], survey="2024", prior="2020", direction=1)      # as a case of the rcp_swap step
     plans = root / "rcp_site_swap" / "plans"
     tracks = {}
     meta = truth = None

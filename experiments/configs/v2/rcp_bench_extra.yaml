@@ -1,6 +1,7 @@
-# v2 experiment B (supplement): risk level z of RCP and full-look-ahead re-planning (V1-RH, the v1
-# receding-horizon navigator with the whole passage in view, nominal current) on the GMS scenes with
-# D = 3L. Same seeds as rcp_bench.yaml (paired). RCP z = 1, 3: 100 runs; V1-RH (costly re-planning): 25 runs.
+# v2 experiment B (supplement), GMS scenes with D = 2L and 3L: risk level z = 1, 3 of RCP (100 runs) and
+# re-planning navigators (25 runs, costly): V1-RH (v1 planner re-planned every ship length from the measured
+# state, predicted current) and RH-CE (as V1-RH with the current corrected by the on-board estimate:
+# certainty-equivalent NMPC with the same sensor and error model as RCP). Seeds paired with rcp_bench.yaml.
 fixed:
   approach_L: 6.0
   exit_L: 4.0
@@ -12,17 +13,20 @@ fixed:
   n_mc: 25
   sensor_sd: 0.07
   block: 2
-  unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}
   vessel: gms
-  D_L: 3.0
-  replan_every_L: 1.5
+  replan_every_L: 1.0
 grid:
+  D_L: [2.0, 3.0]
   Uc_U: [-0.3, 0.0, 0.4, 0.8]
-  method: [RCP, V1-RH]
+  method: [RCP, V1-RH, RH-CE]
   z: [1.0, 3.0]
   seed_base: [0, 25, 50, 75]
 exclude:
   - {method: V1-RH, z: 3.0}
+  - {method: RH-CE, z: 3.0}
   - {method: V1-RH, seed_base: 25}
   - {method: V1-RH, seed_base: 50}
   - {method: V1-RH, seed_base: 75}
+  - {method: RH-CE, seed_base: 25}
+  - {method: RH-CE, seed_base: 50}
+  - {method: RH-CE, seed_base: 75}

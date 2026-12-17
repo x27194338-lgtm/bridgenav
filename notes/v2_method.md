@@ -87,3 +87,19 @@ stochlin.CurrentErrorModel(kind="se_iso"). The v1 band-limited field (oscillatin
 mis-specified alternative: a policy optimised for it exploits its oscillation and transfers poorly to
 a monotone field (dev_se.yaml). Robustness truths: field 0.5x/2x, ell 25/100 m, band-limited 300 m,
 scale 20 %, current sensor 0.15/0.30 m/s.
+
+## 7. Revision after the critical review (2026-12-17, supersedes sections 4-6 where they differ)
+- Error model (section 6 superseded): calibrated relative model, along 8.2 % / across 4.1 % of the current speed,
+  isotropic squared-exponential ell = 28 m (adjacent transects 80 m apart are uncorrelated; the 60-80 m along-channel
+  e-folding of section 1 was an interpolation artefact), direction 2.3 deg, speed scale 10 % (assumed), floor
+  0.02 m/s. The earlier 0.15 m/s field overstated cross-channel errors 2-3 times.
+- Positioning: the machinery is that of covariance steering through Gaussian random fields (Ridderhof & Tsiotras,
+  JGCD 2022). Specific to RCP: feedback on the noisy measured current (GNSS - log), hull-pier clearance outputs,
+  survey-calibrated errors, the bridge-passage problem. Convexity of the policy problem: affine closed loop
+  (purified outputs / disturbance feedback); Proposition 2 is a variance decomposition (prescient bound).
+- Competitors with the same information: LQG (H2 current feedback), RH-CE (certainty-equivalent NMPC with a GP
+  current estimate), HFB (risk-optimal feedback on purified state history, no current sensor). Ablation POL0
+  (two-step). Rudder reserve z_d = 3 for all optimised policies (passage-level saturation).
+- Development evidence (GMS, 30 paired runs, before the z_d / POL0 fixes): LQG ~ RCP << V1; HFB fragile in the
+  nonlinear simulation (rudder saturation; 7-13/20 failures in every robustness truth); POL with z_d = 2 saturates.
+  The decisive element is the measured-current information; the risk objective and the joint design add less.

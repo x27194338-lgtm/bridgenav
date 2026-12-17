@@ -20,20 +20,25 @@ class PerturbedCurrent(CaCurrent):
     correlation); use K >= 64."""
 
     def __init__(self, nominal: CaCurrent | None, rng: np.random.Generator, sd_scale=0.10,
-                 sd_dir_deg=3.0, sd_field=0.15, ell=300.0, K=12, spectrum="band"):
+                 sd_dir_deg=3.0, sd_field=0.15, ell=300.0, K=12, spectrum="band", sd_field_n=None, ell_n=None):
+        """sd_field_n, ell_n (spectrum "se" only): amplitude of the y (east) component and correlation
+        length along y; None = isotropic. On the straight synthetic paths (along x) these are the
+        cross-channel values and sd_field, ell the along-channel ones (calibrated anisotropy)."""
         self.nom = nominal
         self.es = float(rng.normal(0.0, sd_scale))
         self.ed = float(rng.normal(0.0, math.radians(sd_dir_deg)))
         self.sd_field = sd_field
         if spectrum == "se":
-            self.kx, self.ky = rng.normal(0.0, 1.0 / ell, K), rng.normal(0.0, 1.0 / ell, K)
+            self.kx, self.ky = rng.normal(0.0, 1.0 / ell, K), rng.normal(0.0, 1.0 / (ell_n or ell), K)
         else:
             kmag = 2 * math.pi / ell
             ang = rng.uniform(0, 2 * math.pi, K)
             mag = kmag * rng.uniform(0.5, 1.5, K)
             self.kx, self.ky = mag * np.cos(ang), mag * np.sin(ang)
         self.ph = rng.uniform(0, 2 * math.pi, (2, K))
-        self.amp = rng.normal(0, 1, (2, K)) * sd_field * math.sqrt(2.0 / K)
+        self.amp = rng.normal(0, 1, (2, K)) * math.sqrt(2.0 / K)
+        self.amp[0] *= sd_field
+        self.amp[1] *= sd_field if (sd_field_n is None or spectrum != "se") else sd_field_n
 
     def _expr(self, x, y, M):
         if self.nom is not None:

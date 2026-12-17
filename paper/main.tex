@@ -6,6 +6,7 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{siunitx}
 \usepackage{xcolor}
 \usepackage{tikz}
@@ -40,15 +41,15 @@
 % VERIFY before submission: every number and claim of the abstract and highlights against the final
 % server results (rcp_macros.tex) -- see the VERIFY notes in sections 4 and 7.
 \begin{abstract}
-Ship--bridge allisions concentrate where a river passes several bridges in short succession. Optimisation-based planners compute such passages against a predicted current and achieve large nominal clearances, but the current a ship meets differs from any prediction: three ADCP surveys at the St.~Louis harbour bridges differ by 4--10\,\% of the mean flow speed after rescaling, over distances shorter than a ship length. We show that errors of this size make nominal passage plans fail frequently, because they drive a lateral drift over the last few hundred metres before an opening that a tracking controller removes too late, and that safety margins or re-tuned feedback do not cure the failure. We propose risk-calibrated passage planning (RCP): the passage is planned as a nominal trajectory together with the feedback policy that will execute it---a tracking law plus a causal feedback on the current error that the vessel measures on its way. A closed-form model of the closed-loop dispersion, validated against nonlinear simulation, turns the maximisation of the clearance kept with a prescribed probability into a sequence of second-order cone programs. On 24 two-bridge scenes with two validated hull models, RCP lowers the rate of pier contact or grounding from \BenchVoneFail\,\% for the nominal plan with tracking to \BenchRCPFail\,\% (\BenchRCPN{} paired Monte Carlo runs per method) and plans a passage in \RCPcpuMedian~s. At St.~Louis, a ship that plans with one survey and sails in the measured current of another keeps a 5\,\% clearance quantile of \SwapRCPClrQfive~m with RCP against \SwapVoneClrQfive~m with the nominal plan. The predicted contact probabilities can support go/no-go decisions and operating limits at high water.
+Ship--bridge allisions concentrate where a river passes several bridges in short succession. Optimisation-based planners compute such passages against a predicted current, but the current a ship meets differs from any prediction: three ADCP surveys at the St.~Louis harbour bridges differ by 4--10\,\% of the flow speed along the channel and 3--5\,\% across it, plus a rotation of the mean flow of up to $3^\circ$, with differences that decorrelate within a few tens of metres. We show that errors of this size make nominal passage plans tracked by a feedback controller fail, because the error drives a lateral drift that the controller corrects only after it has appeared. We propose risk-calibrated passage planning (RCP): the passage is designed together with a causal feedback on the current that the vessel measures on its way (GNSS minus speed log), for the hull-to-pier clearance kept with a prescribed probability. Building on covariance steering through random fields, a closed-form model of the closed-loop dispersion turns the design into a sequence of second-order cone programs and bounds what any feedback on the same measurements could achieve. On 24 synthetic two-bridge scenes with two validated hulls, RCP lowers the pooled failure rate from \BenchVoneFail\,\% for the tracked nominal plan to \BenchRCPFail\,\%, and with measured survey-to-survey errors and an uncertain discharge in tight openings from \SemiTightUncertainVoneFail\,\% to \SemiTightUncertainRCPFail\,\%; with a known discharge the measured errors alone rarely cause a failure. Competitors that use the same information show where the gain comes from: feeding back the measured current at all accounts for most of it, as a classical LQG design does (\BenchLQGFail\,\%); a feedback optimised for the risk at the piers is robust only together with a plan designed for it, which RCP provides; and feedback on the ship's own deviations without a current sensor is fragile. The predicted risk can support go/no-go decisions at high water.
 \end{abstract}
 
 \begin{highlights}
-\item Nominal passage plans fail under realistic river-current prediction errors.
-\item Failures stem from drift before openings that tracking feedback removes too late.
-\item The passage is planned together with a feedback on the measured current.
-\item A closed-form risk model yields second-order cone programs, solved in seconds.
-\item Fewer contacts in 24 scenes and at St.~Louis with real survey-to-survey errors.
+\item River-current prediction errors calibrated from repeated ADCP surveys at bridges.
+\item Tracked nominal passage plans fail because drift is corrected only once visible.
+\item Passage and feedback on the measured current are designed for clearance risk.
+\item A closed-form dispersion model yields cone programs and an information bound.
+\item Current feedback gives most of the gain; risk-optimal feedback needs its own plan.
 \end{highlights}
 
 \begin{keyword}

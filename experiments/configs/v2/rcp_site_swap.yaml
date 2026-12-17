@@ -1,6 +1,7 @@
-# v2 experiment C2: St. Louis harbour with REAL current mismatch: plan with one survey (scaled to the
-# true mean speed), sail in another. Only sensor noise is random (unc = 0). 3 x 2 ordered survey
-# pairs x 2 directions x 5 methods x 1 chunk of 20 runs = 60 cases.
+# v2 experiment C2: St. Louis harbour with REAL current mismatch: plan with one survey (rescaled to the true
+# mean speed: known discharge), sail in the measured field of another; the planner's error model is calibrated
+# without the true survey (results/v2/calib_current.json loo_model). Only sensor noise is random. 6 ordered
+# survey pairs x 2 directions x 7 navigators x 1 chunk of 20 runs = 84 cases (12 configurations = units).
 fixed:
   ds: 15.0
   n_mc: 20
@@ -8,14 +9,13 @@ fixed:
   z: 2.0
   block: 3
   iters: 10
+  wall: 900.0
   scale: 1.0
-  unc: {sd_scale: 0.0, sd_dir_deg: 0.0, sd_field: 0.0, ell: 50.0, spectrum: se, K: 64}
-  plan_unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}
 grid:
   survey: ["2016", "2020", "2024"]
   prior: ["2016", "2020", "2024"]
   direction: [1, -1]
-  method: [ILOS, V1, RCP0, CCP, RCP]
+  method: [ILOS, V1, LQG, POL, RCP0, CCP, RCP]
 exclude:
   - {survey: "2016", prior: "2016"}
   - {survey: "2020", prior: "2020"}

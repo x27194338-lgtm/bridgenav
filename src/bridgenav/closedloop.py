@@ -113,6 +113,7 @@ def simulate(vessel: Vessel, x0, controller, piers, path: RefPath, s_end: float,
     D = np.zeros(n + 1)
     C = np.full(n + 1, np.inf)
     CB = np.full(n + 1, np.inf)
+    S = np.full(n + 1, np.nan)          # arc length of the midship on the path (projection), per step
     X[0] = x0
     contact, finished, k_end = False, False, n
     s_prev = None
@@ -130,6 +131,7 @@ def simulate(vessel: Vessel, x0, controller, piers, path: RefPath, s_end: float,
             CB[k] = bank_f(Hv)
         s_now, _ = path.project(st[0], st[1], s_hint=s_prev, window=500.0 if s_prev is not None else None)
         s_prev = s_now
+        S[k] = s_now
         if s_now >= s_end:
             finished, k_end = True, k
             break
@@ -142,6 +144,15 @@ def simulate(vessel: Vessel, x0, controller, piers, path: RefPath, s_end: float,
             meas[1] += rng.normal(0, noise.get("pos", 0.0))
             meas[2] += rng.normal(0, noise.get("psi", 0.0))
             meas[5] += rng.normal(0, noise.get("r", 0.0))
+            if noise.get("log_scale") or noise.get("log_misalign_deg"):   # systematic speed-log error
+                b = float(noise.get("log_scale", 0.0))
+                e = math.radians(float(noise.get("log_misalign_deg", 0.0)))
+                u_, v_ = meas[3], meas[4]
+                meas[3] = (1 + b) * (math.cos(e) * u_ - math.sin(e) * v_)
+                meas[4] = (1 + b) * (math.sin(e) * u_ + math.cos(e) * v_)
+            if noise.get("v"):                     # speed log (water-relative surge and sway)
+                meas[3] += rng.normal(0, noise["v"])
+                meas[4] += rng.normal(0, noise["v"])
         D[k] = controller(k * dt, meas)
         X[k + 1] = rk4(vessel, st, D[k], dt, current, depth_fn)
     sl = slice(0, k_end + 1)
@@ -150,7 +161,8 @@ def simulate(vessel: Vessel, x0, controller, piers, path: RefPath, s_end: float,
     min_bank = float(np.min(CBs)) if len(CBs) else np.inf
     return CLResult(t=np.arange(k_end + 1) * dt, X=X[sl], dcmd=D[sl], clearance=Cs,
                     min_clearance=float(np.min(Cs)) if len(Cs) else np.inf, contact=contact,
-                    finished=finished, info=dict(min_bank_clearance=min_bank, grounding=bool(min_bank <= 0.0)))
+                    finished=finished, info=dict(min_bank_clearance=min_bank, grounding=bool(min_bank <= 0.0),
+                                                 s=S[sl], bank_clearance=CBs))
 
 
 # --------------------------------------------------------------------------- controllers
@@ -274,6 +286,7 @@ class PlanTracker:
             ref = (1 - a) * pl.X[i] + a * pl.X[i + 1]
             Kk = (1 - a) * self.K[i] + a * self.K[i + 1]
         e = np.array([n - ref[0], wrap(psi - ref[1]), v - ref[3], r - ref[4]])
+        self.last_e = e
         dcmd = ref[5] - Kk @ e
         self._unclipped = float(dcmd)
         return float(np.clip(dcmd, -self.pl.sc.vessel.delta_max, self.pl.sc.vessel.delta_max))

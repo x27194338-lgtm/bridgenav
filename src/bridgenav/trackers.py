@@ -135,16 +135,87 @@ class PlanTrackerCO(PlanTrackerI):
 
 class CurrentSensor:
     """Measured current = (GNSS ground velocity - speed-log water velocity) at the ship: modelled as the
-    true field at the measured position plus white noise of std `sd` (m/s, per component, per sample)."""
+    true field at the measured position plus white noise of std `sd` (m/s, per component, per sample).
 
-    def __init__(self, field, sd=0.07, rng=None):
+    Optional systematic speed-log errors: a scale error `log_scale` (fraction) and a misalignment
+    `log_misalign_deg` of the log axis. The log then reports (1 + b) R(eps) nu_r instead of the
+    water-relative velocity nu_r, and the measured current is off by -R(psi) [(1 + b) R(eps) - I] nu_r
+    (about -b U along the ship and -eps U athwartships)."""
+
+    def __init__(self, field, sd=0.07, rng=None, log_scale=0.0, log_misalign_deg=0.0):
         self.field = field
         self.sd = sd
         self.rng = rng or np.random.default_rng()
+        self.b = float(log_scale)
+        self.eps = math.radians(float(log_misalign_deg))
 
-    def __call__(self, x, y):
-        v = np.ravel(self.field.velocity(x, y)) if self.field is not None else np.zeros(2)
-        return v + self.rng.normal(0.0, self.sd, 2)
+    def __call__(self, x, y, psi=None, u=None, v=None):
+        vc = np.ravel(self.field.velocity(x, y)) if self.field is not None else np.zeros(2)
+        m = vc + self.rng.normal(0.0, self.sd, 2)
+        if (self.b or self.eps) and psi is not None:
+            ce, se = math.cos(self.eps), math.sin(self.eps)
+            du = (1 + self.b) * (ce * u - se * v) - u          # log error in body axes
+            dv = (1 + self.b) * (se * u + ce * v) - v
+            cp_, sp_ = math.cos(psi), math.sin(psi)
+            m = m - np.array([cp_ * du - sp_ * dv, sp_ * du + cp_ * dv])
+        return m
+
+
+class HistoryPolicyTracker(PlanTracker):
+    """TV-LQR tracking plus an optimised causal feedback on PURIFIED state measurements (no current
+    sensor): the history-feedback baseline in the spirit of chance-constrained covariance steering in
+    random fields (state-history feedback). Per station j, the measured deviation from the plan
+    (n, psi, v, r), averaged over the station window, minus the deviation that the policy's own past
+    feed-forward explains by the linear model (Psi), y_j = xi_j - sum_i Psi[j, i] v_i, depends (to first
+    order) only on the current error and the sensor noise; delta = delta_ref - K e + L_k y."""
+
+    def __init__(self, planner, plan, L, Psi, hold_rudder=False, **kw):
+        super().__init__(planner, plan, **kw)
+        self.L = np.asarray(L)
+        self.Psi = np.asarray(Psi)              # (N+1, N, 4): station deviation (n, psi, v, r) per unit v_i
+        self.hold = hold_rudder
+        self.s0 = float(plan.s[0])
+        self.ds = float(plan.s[1] - plan.s[0])
+        self.nst = len(plan.s)
+        self.acc = np.zeros((self.nst, 5))
+        self.done = np.zeros(self.nst, bool)
+        self.Y = np.zeros(4 * self.nst)
+        self.vh = np.zeros(max(self.nst - 1, 1))       # effective feed-forward per interval (mean)
+        self.vsum = np.zeros_like(self.vh)
+        self.vcnt = np.zeros_like(self.vh)
+        self.last_v = 0.0
+
+    def bind_current(self, field, rng):     # no current sensor
+        pass
+
+    def __call__(self, t, st):
+        super().__call__(t, st)
+        s = self.s_prev
+        j = int(round((s - self.s0) / self.ds))
+        if 0 <= j < self.nst:
+            self.acc[j, :4] += self.last_e
+            self.acc[j, 4] += 1.0
+        jdone = int(np.floor((s - self.s0) / self.ds - 0.5))
+        for q in range(0, min(jdone, self.nst - 1) + 1):
+            if self.done[q]:
+                continue
+            xi = self.acc[q, :4] / self.acc[q, 4] if self.acc[q, 4] > 0 else np.zeros(4)
+            nq = min(q, len(self.vh))
+            y = xi - (self.Psi[q, :nq, :].T @ self.vh[:nq] if nq > 0 else 0.0)
+            self.Y[4 * q:4 * q + 4] = y
+            self.done[q] = True
+        k = int(np.clip(np.floor((s - self.s0) / self.ds), 0, len(self.L) - 1))
+        vff = float(self.L[k] @ self.Y) if s >= self.s0 else 0.0
+        if self.hold:
+            vff += float(self.plan.X[k, 5] - np.interp(s, self.plan.s, self.plan.X[:, 5]))
+        self.last_v = vff
+        dm = self.pl.sc.vessel.delta_max
+        out = float(np.clip(self._unclipped + vff, -dm, dm))
+        if k < len(self.vh):          # purification uses the feed-forward actually applied (after saturation)
+            self.vsum[k] += out - self._unclipped
+            self.vcnt[k] += 1.0
+            self.vh[k] = self.vsum[k] / self.vcnt[k]
+        return out
 
 
 class PolicyTracker(PlanTracker):
@@ -155,12 +226,13 @@ class PolicyTracker(PlanTracker):
     current at the measured position) over the window [s_j - ds/2, s_j + ds/2); a station's value is
     used once its window is complete (the policy is causal with lag >= 1)."""
 
-    def __init__(self, planner, plan, L, sensor=None, sensor_sd=0.07, hold_rudder=False, **kw):
+    def __init__(self, planner, plan, L, sensor=None, sensor_sd=0.07, hold_rudder=False, log_bias=None, **kw):
         super().__init__(planner, plan, **kw)
         self.hold = hold_rudder
         self.L = np.asarray(L)
         self.sensor = sensor
         self.sensor_sd = sensor_sd
+        self.log_bias = dict(log_bias or {})       # systematic speed-log error of the run (robustness tests)
         self.nom = planner.sc.current
         self.s0 = float(plan.s[0])
         self.ds = float(plan.s[1] - plan.s[0])
@@ -172,7 +244,7 @@ class PolicyTracker(PlanTracker):
 
     def bind_current(self, field, rng):
         """Called by experiment.run_closed_loop with the true (perturbed) current of the run."""
-        self.sensor = CurrentSensor(field, self.sensor_sd, rng)
+        self.sensor = CurrentSensor(field, self.sensor_sd, rng, **self.log_bias)
 
     def __call__(self, t, st):
         x, y, psi, u, v, r, d = st
@@ -180,7 +252,7 @@ class PolicyTracker(PlanTracker):
         s = self.s_prev
         j = int(round((s - self.s0) / self.ds))
         if 0 <= j < self.nst:
-            m = self.sensor(x, y)
+            m = self.sensor(x, y, psi, u, v)
             vn = np.ravel(self.nom.velocity(x, y)) if self.nom is not None else np.zeros(2)
             self.acc[j] += (m[0] - vn[0], m[1] - vn[1], 1.0)
         # finalise stations whose window is complete

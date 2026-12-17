@@ -216,8 +216,8 @@ def run_closed_loop(sc, controller, mc_seed=None, unc=None, noise=None, s_end=No
     cur = sc.current
     if mc_seed is not None:
         cur = PerturbedCurrent(sc.current, rng, **(unc or {}))
-    if hasattr(controller, "bind_current"):      # controllers that measure the current (v2)
-        controller.bind_current(cur, np.random.default_rng(None if mc_seed is None else mc_seed + 7919))
+    if hasattr(controller, "bind_current"):      # controllers that measure the current (v2); seeded (reproducible)
+        controller.bind_current(cur, np.random.default_rng(7919 if mc_seed is None else mc_seed + 7919))
     v = sc.vessel
     x0 = np.array([0.0, 0.0, 0.0, v.U0, 0.0, 0.0, 0.0])
     px, py = sc.path.to_xy(sc.s0, 0.0)
@@ -233,9 +233,30 @@ def run_closed_loop(sc, controller, mc_seed=None, unc=None, noise=None, s_end=No
                grounding=bool(r.info.get("grounding", False)),
                max_rudder_deg=float(d.max()), frac_rudder_gt20=float(np.mean(d > 20.0)),
                time=float(r.t[-1]), sim_cpu=time.time() - t0)
-    out["failure"] = bool(out["contact"] or out["grounding"])
+    # failure: contact with a pier or closed span, grounding (hull touches land/bank), or a passage
+    # that is not completed within T_max (e.g. a ship that stalls or turns away)
+    out["failure"] = bool(out["contact"] or out["grounding"] or not out["finished"])
+    out["reason"] = ("contact" if out["contact"] else "grounding" if out["grounding"]
+                     else "unfinished" if not out["finished"] else "")
+    out["clr_bridge"] = bridge_clearances(sc, r)
     if hasattr(controller, "summary"):
         out["rh"] = controller.summary()
+    return out
+
+
+def bridge_clearances(sc, r, extra=60.0):
+    """Minimum hull-obstacle clearance while the midship is within L/2 + `extra` m of each bridge
+    axis (sc.openings arc lengths; one value per distinct axis, upstream first along the path)."""
+    s = np.asarray(r.info.get("s", []), float)
+    C = np.asarray(r.clearance, float)
+    if not len(s) or not getattr(sc, "openings", None):
+        return []
+    axes = sorted({round(float(o[0]), 1) for o in sc.openings})
+    half = 0.5 * sc.vessel.L + extra
+    out = []
+    for a in axes:
+        m = np.abs(s - a) <= half
+        out.append(round(float(np.min(C[m])), 3) if m.any() else None)
     return out
 
 

@@ -1,8 +1,9 @@
-# v2 experiment D: robustness of RCP to a mis-specified current-error model and to sensor quality.
-# GMS, D = 3L, down (+0.4) and up (-0.3). The planner always assumes the calibrated model
-# (plan_unc: squared-exponential field 0.15 m/s, ell = 50 m; current sensor 0.07 m/s); the truth varies
-# one factor at a time, including an oscillating (band-limited) field the planner does not know and
-# a ship whose rudder is 20 % less effective than the planner's model (rudder_080).
+# v2 experiment D: robustness to a mis-specified current-error model, to sensor quality and to the ship.
+# GMS, D = 3L, upbound (-0.3) and downbound (+0.4, +0.8; the strong following current separates the navigators). The planner always assumes the calibrated model and the
+# nominal sensors; the truth varies one factor at a time: field amplitude x0.5 / x2, correlation length x0.5 /
+# x2, an oscillating band-limited field (wavelengths 200-600 m), speed-scale error 20 %, direction error 5 deg,
+# current measurement noise 0.15 / 0.30 m/s, a speed-log bias (2 % scale, 1 deg misalignment), and a rudder
+# 20 % less effective than in the planner's model. 11 truths x 3 currents x 5 navigators x 4 chunks = 660 cases.
 fixed:
   approach_L: 6.0
   exit_L: 4.0
@@ -16,19 +17,21 @@ fixed:
   n_mc: 25
   z: 2.0
   block: 2
-  plan_unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15, ell: 50.0, spectrum: se, K: 64}
+  sensor_sd: 0.07
   plan_sensor_sd: 0.07
 grid:
-  Uc_U: [-0.3, 0.4]
-  method: [V1, RCP]
+  Uc_U: [-0.3, 0.4, 0.8]
+  method: [V1, LQG, HFB, POL, RCP]
   truth:
-    - {name: field_half, unc: {sd_field: 0.075}, sensor_sd: 0.07}
-    - {name: field_double, unc: {sd_field: 0.30}, sensor_sd: 0.07}
-    - {name: ell_25, unc: {ell: 25.0}, sensor_sd: 0.07}
-    - {name: ell_100, unc: {ell: 100.0}, sensor_sd: 0.07}
-    - {name: band_300, unc: {spectrum: band, ell: 300.0, K: 12}, sensor_sd: 0.07}
-    - {name: scale_20, unc: {sd_scale: 0.20}, sensor_sd: 0.07}
-    - {name: sensor_015, unc: {}, sensor_sd: 0.15}
-    - {name: sensor_030, unc: {}, sensor_sd: 0.30}
-    - {name: rudder_080, unc: {}, sensor_sd: 0.07, rudder_gain: 0.8}
+    - {name: field_half, unc: {field_factor: 0.5}}
+    - {name: field_double, unc: {field_factor: 2.0}}
+    - {name: ell_half, unc: {ell_factor: 0.5}}
+    - {name: ell_double, unc: {ell_factor: 2.0}}
+    - {name: band, unc: {spectrum: band, ell: 300.0, K: 12}}
+    - {name: scale_20, unc: {sd_scale: 0.20}}
+    - {name: dir_5, unc: {sd_dir_deg: 5.0}}
+    - {name: sensor_015, sensor_sd: 0.15}
+    - {name: sensor_030, sensor_sd: 0.30}
+    - {name: log_bias, log_bias: {log_scale: 0.02, log_misalign_deg: 1.0}}
+    - {name: rudder_080, rudder_gain: 0.8}
   seed_base: [0, 25, 50, 75]

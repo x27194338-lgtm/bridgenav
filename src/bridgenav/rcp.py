@@ -43,7 +43,7 @@ class RCPConfig:
     ds: float = 15.0
     n_sub: int = 4
     z: float = 2.0                     # clearance quantile (z = 2: 2.3 % per item, one-sided)
-    z_d: float = 2.0                   # rudder-reserve quantile
+    z_d: float = 3.0                   # rudder-reserve quantile (per interval; ~10 % saturation risk per passage)
     eta: float = 0.025                 # std of the measured current error per station (m/s)
     policy: bool = True                # optimise the current-feedback policy (else TV-LQR only)
     lag: int = 1
@@ -69,7 +69,8 @@ class RCPConfig:
     window_extra: float = 60.0
     q: tuple = (1 / 5.0 ** 2, 1 / math.radians(3) ** 2, 1 / 0.2 ** 2, 1 / math.radians(0.3) ** 2)
     r_w: float = 1 / math.radians(8) ** 2
-    sensor_noise: dict = field(default_factory=lambda: dict(pos=0.5, psi=math.radians(0.2), r=math.radians(0.01)))
+    sensor_noise: dict = field(default_factory=lambda: dict(pos=0.5, psi=math.radians(0.2), r=math.radians(0.01), v=0.05))
+    freeze_plan: bool = False          # risk phase optimises the policy only (two-step ablation POL0)
     verbose: bool = False
 
 
@@ -220,7 +221,11 @@ class RiskCalibratedPlanner:
                 self.pl._ensure_solver(1500, 1e-6, 0)
                 tr = self.pl.track(x0, self.pl.initial_guess(x0, crab=True))
                 if tr is not None and tr.X is not None and np.all(np.isfinite(tr.X)):
-                    X_init = tr.X
+                    th = np.array([self.pl.theta_fun(s) for s in self.s])
+                    sane = (np.all(np.abs(_wrap(tr.X[:, 1] - th)) < math.radians(self.cfg.psi_dev_deg) + 0.5)
+                            and np.all(tr.X[:, 2] > 0.2 * self.v.U0) and np.all(np.abs(tr.X[:, 2]) < 3.0 * self.v.U0))
+                    if sane:                 # a diverged tracking solution is finite but absurd: not a start
+                        X_init = tr.X
             except Exception:  # noqa: BLE001
                 X_init = None
         if X_init is None:
@@ -352,7 +357,12 @@ class RiskCalibratedPlanner:
             cons.append(x[k + 1] == X[k + 1, :5] + mp["Phi"][k] @ (x[k] - X[k, :5]) + mp["Gm"][k] * (dv[k] - d[k]))
         dpl = math.radians(c.d_plan_deg)
         dmx = math.radians(c.d_max_deg)
-        cons += [cp.abs(dv) <= dpl]
+        if c.freeze_plan and (c.z > 0 or c.policy):
+            # plan fixed: only the policy (and t) are optimised; the plan's rudder already satisfies the
+            # planning limit (up to rounding, which would make the equality and the bound inconsistent)
+            cons += [dv == d]
+        else:
+            cons += [cp.abs(dv) <= dpl]
         dt = np.diff(X[:, 6]) * T_SCALE
         rate = c.rate_frac * self.v.delta_rate_max
         # softened constraints (exact penalty, SCvx-style virtual buffers): rudder rate, heading, banks
@@ -473,6 +483,8 @@ class RiskCalibratedPlanner:
                 if improve < c.tol and pred - phi < 5 * c.tol:
                     break
             else:
+                if c.freeze_plan and (c.z > 0 or c.policy):
+                    break                 # plan fixed: the next subproblem would be the same
                 rho *= 0.5
                 if rho[0] < math.radians(0.05):
                     break
@@ -489,12 +501,22 @@ class RiskCalibratedPlanner:
         best = None
         try:
             for kind in ([None] if X_init is not None else list(inits)):
-                X, d = self.initial(x0, X_init, kind=kind or "track")
-                r = self._scp(x0, X, d, None, 0.0, nominal_iters, log, t_start, hist, f"nominal[{kind or 'given'}]")
+                try:
+                    X, d = self.initial(x0, X_init, kind=kind or "track")
+                    if not (np.all(np.isfinite(X)) and np.all(np.isfinite(d))):
+                        continue
+                    r = self._scp(x0, X, d, None, 0.0, nominal_iters, log, t_start, hist, f"nominal[{kind or 'given'}]")
+                except (ValueError, np.linalg.LinAlgError, RuntimeError) as e:     # a start that breaks down
+                    hist.append(dict(phase=f"nominal[{kind or 'given'}]", error=repr(e)[:200]))
+                    continue
+                if not np.isfinite(r[-1]) or not np.all(np.isfinite(r[0])):
+                    continue
                 if best is None or r[-1] > best[-1]:
                     best = r
         finally:
             c.z, c.policy = z, pol
+        if best is None:
+            raise RuntimeError("RCP: no finite nominal plan from any initial trajectory")
         X, d, L, mreg, mp, its, phi = best
         t_nom = time.time() - t_start
         if c.z > 0 or c.policy:
@@ -523,6 +545,20 @@ class RiskCalibratedPlanner:
             dc += BL @ Z
         cmin = (np.array([i["c0"] for i in its])[:, None] + dc).min(axis=0)
         return cmin
+
+    def prescient_margin(self, res):
+        """min_i (c_i - z sqrt(kappa_i)): the risk-calibrated clearance that no linear feedback on the same
+        (block) measurements could exceed with this plan, even knowing all of them in advance
+        (Proposition 2: kappa_i is the conditional variance of the clearance given the measurements)."""
+        mp, its = res["maps"], res["items"]
+        _, _, a, _, sn, _, _ = self._sigma_items(its, mp, None)
+        C, P = mp["C"], mp["P"]
+        Cz = P @ C @ P.T + np.diag(mp["eta_q"] ** 2)
+        R = np.linalg.cholesky(Cz)
+        at = solve_triangular(R, P @ C @ a.T, lower=True).T
+        kappa = np.maximum(np.einsum("ij,jk,ik->i", a, C, a) - np.sum(at ** 2, axis=1), 0.0) + sn
+        c0 = np.array([i["c0"] for i in its])
+        return float(np.min(c0 - self.cfg.z * np.sqrt(kappa))) if self.cfg.z > 0 else float(np.min(c0 - 2.0 * np.sqrt(kappa)))
 
     def station_policy(self, res):
         """Equivalent station-level policy L (N, nw): delta += L_k W_hat (for b = 1 equals Lam)."""

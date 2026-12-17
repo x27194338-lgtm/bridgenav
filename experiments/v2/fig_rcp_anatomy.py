@@ -29,8 +29,9 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).absolute().parent))
 import figstyle as fs  # noqa: E402
 
-NOISE = dict(pos=0.5, psi=math.radians(0.2), r=math.radians(0.01))
-UNC = dict(sd_scale=0.10, sd_dir_deg=3.0, sd_field=0.15, ell=50.0, spectrum="se", K=64)
+import run_rcp_bench as rb  # noqa: E402   (calibrated error model UNC0, sensor noise NOISE)
+
+NOISE = rb.NOISE
 
 
 def lateral_sd(rp, res, Lam):
@@ -48,11 +49,11 @@ def lateral_sd(rp, res, Lam):
     return np.sqrt(var + Sn[:, 0, 0])
 
 
-def simulate_run(sc, ctrl, seed):
+def simulate_run(sc, ctrl, seed, ua):
     from bridgenav.closedloop import simulate
     from bridgenav.uncertainty import PerturbedCurrent
     rng = np.random.default_rng(seed)
-    cur = PerturbedCurrent(sc.current, rng, **{k: v for k, v in UNC.items()})
+    cur = PerturbedCurrent(sc.current, rng, **ua)
     if hasattr(ctrl, "bind_current"):
         ctrl.bind_current(cur, np.random.default_rng(seed + 7919))
     v = sc.vessel
@@ -85,8 +86,8 @@ def main():
              pier_lat=12.0, pier_long=25.0)
     sc, x0, meta = build_case(c)
     s1, s2, L = meta["s_b1"], meta["s_b2"], meta["L"]
-    em = sl.CurrentErrorModel(kind="se_iso", sd_scale=UNC["sd_scale"], sd_dir_deg=UNC["sd_dir_deg"],
-                              sd_field=UNC["sd_field"], ell=UNC["ell"])
+    ua = rb.resolve_unc(rb.UNC0, abs(meta["Uc"]))
+    em = rb.error_model(ua)
     eta = 0.07 / math.sqrt(8.0)
     # v1 plan, risk under the tracker alone
     pl, b1, plan_v1, info = plan_joint_v2(sc, x0)
@@ -98,16 +99,35 @@ def main():
     its1 = rp0.items(X1)
     sig1, *_ = rp0._sigma_items(its1, mp1, None)
     c01 = np.array([i["c0"] for i in its1])
+    # LQG: the same v1 plan with the H2-optimal feedback on the measured current (station-wise policy)
+    from bridgenav.policyopt import optimize_policy_h2
+    rpb = RiskCalibratedPlanner(sc, em, RCPConfig(z=2.0, policy=False, eta=eta, block=1), planner=pl)
+    mpb = rpb._maps(X1, d1)
+    lq = optimize_policy_h2(mpb["lm"], mpb["K"], mpb["C"], mpb["T0"], eta=eta)
+    L_lqg = lq["L"]
+    Lam_lqg = np.vstack([L_lqg, np.zeros((1, L_lqg.shape[1]))])          # blocks of one station: Q = N + 1
+    sd_lqg = lateral_sd(rpb, dict(maps=mpb), Lam_lqg)
+    sig_lqg, *_ = rpb._sigma_items(its1, mpb, Lam_lqg)
     # RCP plan + policy
     rp = RiskCalibratedPlanner(sc, em, RCPConfig(z=2.0, policy=True, eta=eta, block=2, iters=10))
     res = rp.solve(x0)
     plan = res["plan"]
     sd2 = lateral_sd(rp, res, res["L"])
     c02 = np.array([i["c0"] for i in res["items"]])
+    # prescient bound: the variance left even if every measurement were known in advance (kappa_i)
+    from scipy.linalg import solve_triangular
+    mpr = res["maps"]
+    _, _, a2, _, sn2, _, _ = rp._sigma_items(res["items"], mpr, res["L"])
+    Cz = mpr["P"] @ mpr["C"] @ mpr["P"].T + np.diag(mpr["eta_q"] ** 2)
+    Rz = np.linalg.cholesky(Cz)
+    at = solve_triangular(Rz, mpr["P"] @ mpr["C"] @ a2.T, lower=True).T
+    kappa = np.maximum(np.einsum("ij,jk,ik->i", a2, mpr["C"], a2) - np.sum(at ** 2, axis=1), 0.0) + sn2
+    prescient = float(np.min(c02 - 2.0 * np.sqrt(kappa)))
     # one perturbed passage, same seed for both
     seed = zlib.crc32(f"anatomy|{a.seed}".encode()) & 0x7FFFFFFF
-    run1 = simulate_run(sc, PlanTracker(pl, plan_v1), seed)
-    run2 = simulate_run(sc, PolicyTracker(rp.pl, plan, rp.station_policy(res), sensor_sd=0.07, hold_rudder=True), seed)
+    run1 = simulate_run(sc, PlanTracker(pl, plan_v1), seed, ua)
+    run2 = simulate_run(sc, PolicyTracker(rp.pl, plan, rp.station_policy(res), sensor_sd=0.07, hold_rudder=True), seed, ua)
+    run3 = simulate_run(sc, PolicyTracker(pl, plan_v1, L_lqg, sensor_sd=0.07, hold_rudder=False), seed, ua)
     # policy kernel: block before bridge 2, cross-channel component (y, path normal on a straight path)
     mp = res["maps"]
     b = rp.cfg.block
@@ -119,11 +139,14 @@ def main():
     rec = dict(case=c, v1=dict(nominal_clearance=float(c01.min()), risk_margin=float(np.min(c01 - 2 * sig1)),
                                sd_n_bridge1=float(np.interp(s1, plan_v1.s, sd1)), sd_n_bridge2=float(np.interp(s2, plan_v1.s, sd1)),
                                run_clearance=run1["clr"], run_contact=run1["contact"]),
+               lqg=dict(nominal_clearance=float(c01.min()), risk_margin=float(np.min(c01 - 2 * sig_lqg)),
+                        sd_n_bridge1=float(np.interp(s1, plan_v1.s, sd_lqg)), sd_n_bridge2=float(np.interp(s2, plan_v1.s, sd_lqg)),
+                        run_clearance=run3["clr"], run_contact=run3["contact"]),
                rcp=dict(nominal_clearance=float(c02.min()), risk_margin=float(plan.info["risk_margin"]),
                         sd_n_bridge1=float(np.interp(s1, plan.s, sd2)), sd_n_bridge2=float(np.interp(s2, plan.s, sd2)),
                         run_clearance=run2["clr"], run_contact=run2["contact"], cpu=res["cpu"],
-                        max_rudder_sd_deg=float(plan.info["max_rudder_sd_deg"])),
-               seed=seed, policy_block=int(q2))
+                        max_rudder_sd_deg=float(plan.info["max_rudder_sd_deg"]), prescient_margin=prescient),
+               unc=ua, seed=seed, policy_block=int(q2))
     (out / "fig_rcp_anatomy.json").write_text(json.dumps(rec, indent=1))
     # ------------------------------------------------------------------ figure
     fs.setup()
@@ -142,14 +165,15 @@ def main():
     ax.plot(xs(plan.s), plan.X[:, 0], color=fs.CAT[0], label="RCP plan")
     ax.set_ylabel("$n$ (m)")
     ax.set_ylim(-60, 120)
-    ax.legend(loc="upper left", fontsize=6.5, ncol=2)
+    ax.legend(loc="lower right", fontsize=6.5, ncol=2)          # free area below the second opening
     ax.set_title("(a) nominal plans and piers", loc="left", fontsize=8)
     ax = axs[1]
-    ax.plot(xs(plan_v1.s), sd1, color=fs.CAT[1], label="v1 plan, tracker")
-    ax.plot(xs(plan.s), sd2, color=fs.CAT[0], label="RCP plan, tracker + policy")
+    ax.plot(xs(plan_v1.s), sd1, color=fs.CAT[1], label="V1: v1 plan, tracker")
+    ax.plot(xs(plan_v1.s), sd_lqg, color=fs.CAT[2], label="LQG: v1 plan, tracker + H2 current feedback")
+    ax.plot(xs(plan.s), sd2, color=fs.CAT[0], label="RCP: plan, tracker + risk-optimal current feedback")
     ax.set_ylabel("sd of $n$ (m)")
     ax.set_ylim(bottom=0)
-    ax.legend(loc="upper left", fontsize=6.5, ncol=2)
+    ax.legend(loc="upper left", fontsize=6.0, ncol=1)
     ax.set_title("(b) closed-loop dispersion of the lateral offset (closed-form model)", loc="left", fontsize=8)
     ax = axs[2]
     def dev(run, pl_s, pl_n):

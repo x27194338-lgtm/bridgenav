@@ -1,7 +1,8 @@
-# v2 experiment A: why nominal passage plans fail. v1 plan + TV-LQR (V1) under each component of the
-# current error alone (speed scale 10 %, direction 3 deg, correlated field 0.15 m/s, ell = 50 m) and all
-# together; the linear risk model of the plan uses the same component (calibration per component).
-# GMS, D = 3L, Delta = 0.5L, W = 4B. 3 currents x 4 error models x 4 chunks of 25 runs = 48 cases.
+# v2 experiment A: why nominal passage plans fail. V1 plan + TV-LQR under each component of the calibrated
+# current error alone (speed scale 10 %, direction 2.3 deg, anisotropic field 8.2 % / 4.1 % of the current
+# speed with correlation length 28 m; experiments/v2/run_rcp_bench.py UNC0) and all together; the linear risk
+# model of the plan uses the same component (calibration per component). GMS, D = 3L, Delta = 0.5L, W = 4B.
+# 3 currents x 4 error models x 4 chunks of 25 runs = 48 cases.
 fixed:
   approach_L: 6.0
   exit_L: 4.0
@@ -16,10 +17,10 @@ fixed:
   sensor_sd: 0.07
   method: V1
 grid:
-  Uc_U: [-0.3, 0.0, 0.4]
+  Uc_U: [-0.3, 0.4, 0.8]
   truth:
-    - {name: scale, unc: {sd_scale: 0.10, sd_dir_deg: 0.0, sd_field: 0.0}}
-    - {name: direction, unc: {sd_scale: 0.0, sd_dir_deg: 3.0, sd_field: 0.0}}
-    - {name: field, unc: {sd_scale: 0.0, sd_dir_deg: 0.0, sd_field: 0.15}}
-    - {name: all, unc: {sd_scale: 0.10, sd_dir_deg: 3.0, sd_field: 0.15}}
+    - {name: scale, unc: {sd_dir_deg: 0.0, field_factor: 0.0}, plan_unc: {sd_dir_deg: 0.0, field_factor: 0.0}}
+    - {name: direction, unc: {sd_scale: 0.0, field_factor: 0.0}, plan_unc: {sd_scale: 0.0, field_factor: 0.0}}
+    - {name: field, unc: {sd_scale: 0.0, sd_dir_deg: 0.0}, plan_unc: {sd_scale: 0.0, sd_dir_deg: 0.0}}
+    - {name: all, unc: {}}
   seed_base: [0, 25, 50, 75]
