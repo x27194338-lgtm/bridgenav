@@ -52,14 +52,33 @@ def discharge_sd(c):
     return 0.10 if c.get("discharge", "known") == "uncertain" else 0.0
 
 
+def rotation_calib():
+    p = ROOT / "results" / "v2" / "calib_rotation.json"
+    if not p.exists():
+        raise FileNotFoundError("results/v2/calib_rotation.json missing: run experiments/v2/calib_rotation_scale.py "
+                                "(step rcp_calib of scripts/run_v2_mid.sh) first")
+    return json.loads(p.read_text())
+
+
 def planner_unc(c, cal):
-    """Error model of the planner for a configuration: leave-the-true-survey-out calibration."""
+    """Error model of the planner for a configuration: leave-the-true-survey-out calibration.
+
+    err_model "v2" (default): one global rotation of the flow (V2).
+    err_model "mid": the direction error of calib_rotation.json (global + mid-scale part along the reach, maximum
+    likelihood without the true survey). The cross-channel short-range field gives up the variance now carried by
+    the mid-scale term (rel_n^2 - sd_mid^2), but not below the lane-level local part of the same fit."""
     if c.get("plan_unc"):
         return dict(c["plan_unc"])
     m = cal["loo_model"][str(c["truth"])]
-    return dict(rel=True, sd_scale=discharge_sd(c), sd_dir_deg=round(m["dir_deg"], 2), sd_field=round(m["rel_t"], 4),
-                sd_field_n=round(m["rel_n"], 4), ell=round(m["ell_n"], 1), ell_n=round(m["ell_n"], 1), sd_min=0.02,
-                spectrum="se", K=64)
+    u = dict(rel=True, sd_scale=discharge_sd(c), sd_dir_deg=round(m["dir_deg"], 2), sd_field=round(m["rel_t"], 4),
+             sd_field_n=round(m["rel_n"], 4), ell=round(m["ell_n"], 1), ell_n=round(m["ell_n"], 1), sd_min=0.02,
+             spectrum="se", K=64)
+    if c.get("err_model", "v2") == "mid":
+        r = rotation_calib()["loo"][str(c["truth"])]["angle_deg"]["mid"]
+        rel_n = math.sqrt(max(m["rel_n"] ** 2 - r["sd_m"] ** 2, r["sd_e"] ** 2))
+        u.update(sd_dir_deg=round(math.degrees(r["sd_g"]), 2), sd_dir_mid_deg=round(math.degrees(r["sd_m"]), 2),
+                 ell_dir=float(r["ell"]), sd_field_n=round(rel_n, 4))
+    return u
 
 
 def scenes(c, cal):
@@ -80,9 +99,13 @@ def scene_key(c):
 
 
 def with_geom(c):
-    """Merge the geometry variant (grid key `geom`: name, D_L, optional speed) into the case."""
+    """Merge the geometry variant (grid key `geom`: name, D_L, optional speed) into the case, and an optional
+    configuration dict (grid key `cfg`: prior, truth, direction, n0, discharge), used by pilots that list
+    configurations instead of a full grid."""
     g = c.get("geom") or {}
-    return dict(c, **{k: v for k, v in g.items() if k != "name"})
+    out = dict(c, **{k: v for k, v in g.items() if k != "name"})
+    out.update(c.get("cfg") or {})
+    return out
 
 
 def run_case(c):

@@ -28,20 +28,30 @@ from .trackers import CurrentSensor
 class CorrectedCurrent(CaCurrent):
     """V(p) = V_pred(p) (1 + e_s) + e_d R90 V_pred(p) + sum_j k(p, p_j) A_j  (posterior mean)."""
 
-    def __init__(self, base, es, ed, centers, A, ell_s, ell_n):
+    def __init__(self, base, es, ed, centers, A, ell_s, ell_n, mid=None):
+        """mid: optional (x_j, w_j, ell_dir): posterior mean of the mid-scale direction error,
+        ed_mid(x) = sum_j w_j exp(-(x - x_j)^2 / 2 ell_dir^2), added to the global angle ed."""
         self.base = base
         self.es, self.ed = float(es), float(ed)
         self.cen = np.asarray(centers, float).reshape(-1, 2)
         self.A = np.asarray(A, float).reshape(-1, 2)
         self.ls, self.ln = float(ell_s), float(ell_n)
+        self.mid = None
+        if mid is not None and len(mid[0]):
+            self.mid = (np.asarray(mid[0], float), np.asarray(mid[1], float), float(mid[2]))
 
     def _expr(self, x, y, M):
         if self.base is not None:
             vx, vy = self.base._expr(x, y, M)
         else:
             vx, vy = 0.0 * x, 0.0 * x
-        ox = vx * (1.0 + self.es) - self.ed * vy
-        oy = vy * (1.0 + self.es) + self.ed * vx
+        ed = self.ed
+        if self.mid is not None:
+            xm, wm, lm = self.mid
+            for xj, wj in zip(xm, wm):
+                ed = ed + wj * M.exp(-0.5 * ((x - xj) / lm) ** 2)
+        ox = vx * (1.0 + self.es) - ed * vy
+        oy = vy * (1.0 + self.es) + ed * vx
         for (cx, cy), (ax, ay) in zip(self.cen, self.A):
             w = M.exp(-0.5 * ((x - cx) / self.ls) ** 2 - 0.5 * ((y - cy) / self.ln) ** 2)
             ox = ox + ax * w
@@ -89,10 +99,12 @@ class CurrentEstimator:
         return em.sd_field, em.sd_field, em.ell, em.ell
 
     def posterior(self):
-        """(es, ed, centers, A): posterior means of the scale and direction errors and the weights of
-        the field part (the most recent n_keep stations; older ones do not reach the plan ahead)."""
+        """(es, ed, centers, A, mid): posterior means of the scale and direction errors, the weights of the
+        field part (the most recent n_keep stations; older ones do not reach the plan ahead) and, for an error
+        model with a mid-scale direction term, mid = (x_j, w_j, ell_dir) of its posterior mean (stations within
+        3 ell_dir of the last one), else None."""
         if not self.obs:
-            return 0.0, 0.0, np.zeros((0, 2)), np.zeros((0, 2))
+            return 0.0, 0.0, np.zeros((0, 2)), np.zeros((0, 2)), None
         O = np.array(self.obs)
         P = O[:, :2]
         z = O[:, 2:4].reshape(-1)
@@ -109,7 +121,14 @@ class CurrentEstimator:
         ed = math.radians(em.sd_dir_deg) ** 2 * float(np.sum(rv * al))
         A = al * np.array([sd_t ** 2, sd_n ** 2])
         keep = slice(max(0, len(P) - self.n_keep), len(P))
-        return es, ed, P[keep], A[keep]
+        mid = None
+        sm = float(getattr(em, "sd_dir_mid_deg", 0.0) or 0.0)
+        if sm > 0.0:
+            lm = float(em.ell_dir)
+            w = math.radians(sm) ** 2 * np.sum(rv * al, axis=1)
+            near = P[:, 0] >= P[-1, 0] - 3.0 * lm
+            mid = (P[near, 0], w[near], lm)
+        return es, ed, P[keep], A[keep], mid
 
 
 class RecedingHorizonCE(RecedingHorizon):
@@ -130,8 +149,8 @@ class RecedingHorizonCE(RecedingHorizon):
         self.sensor = CurrentSensor(field, self.sensor_sd, rng, **self.log_bias)
 
     def _replan(self, st, s_now, n_now):
-        es, ed, cen, A = self.est.posterior()
-        cur = CorrectedCurrent(self.base.current, es, ed, cen, A, *self.est._lengths()[2:])
+        es, ed, cen, A, mid = self.est.posterior()
+        cur = CorrectedCurrent(self.base.current, es, ed, cen, A, *self.est._lengths()[2:], mid=mid)
         self.plan_sc = replace(self.base, current=cur)
         self.estimates.append(dict(s=float(s_now), es=float(es), ed_deg=float(math.degrees(ed)), n_obs=len(self.est.obs)))
         super()._replan(st, s_now, n_now)

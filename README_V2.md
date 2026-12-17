@@ -92,6 +92,37 @@ Fused designs on the tanker need about 3 GB per worker; the `analytic` step uses
 (`W_ANALYTIC=4 bash scripts/run_v2_info.sh 32 analytic` lowers it). Report:
 `results/v2/info_summary/info_report.md`. Design and analysis plan: `manuscript/experiments.md`.
 
+### Follow-ups after the additions (same checkout, after the additions' results)
+Two follow-ups from `notes/v2_info_results_analysis.md` (section 6), with the analysis plan fixed in
+`manuscript/experiments.md`, section E.
+- **A between-bridge term in the error model (M1, M2).** The St. Louis direction error varies along the reach
+  (200 m correlation length) instead of being one rotation of the flow. M1 re-runs the real-error benchmark
+  with it; M2 tests it in the synthetic benchmark.
+- **Physical flows (H0, H1).** Shallow-water solutions of a two-bridge reach with piers across the river
+  (ANUGA, open source) replace the planner's own error model as the source of truth. The passage is planned
+  on the forecast solution and sailed in each of 12 ensemble members (discharge, inflow distribution,
+  roughness).
+
+New dependency: `anuga` and its requirements (pinned in `requirements.txt`), so re-run the setup first.
+
+```bash
+cd ../bridgenav-v2 && git pull
+bash scripts/setup_env.sh                        # installs anuga 4.2.0 (+ meshpy, netCDF4, pymetis ...)
+bash scripts/run_v2_followup.sh smoke            # pre-flight, a few minutes; must end with "smoke ... passed"
+tmux new -s bridgenav-v2-followup
+bash scripts/run_v2_followup.sh                  # about 80 core-h; resumable; ends with "AGGREGATE OK"
+bash scripts/pack_results.sh
+```
+
+Steps: `calib_rot semireal_mid mid_synth hydro_fields hydro_nav followup_aggregate`. Rough costs:
+- M1 about 30 core-h (1,344 cases);
+- M2 about 10 (180 cases);
+- the 39 flow solutions about 20 (about 30 single-core minutes each, 200–500 MB);
+- H1 about 22 (432 cases, of which RH-CE about 10).
+
+`hydro_nav` needs all of `hydro_fields`. Report: `results/v2/followup_summary/followup_report.md`. The flow
+fields (`results/v2/hydro_fields/fields/*.npz`, about 15 MB) are part of the results and are packed.
+
 ## Outputs
 - `results/v2/<step>/results.jsonl` (one record per case), `run_info.json` (provenance),
   `results/v2/<step>/plans/` (cached plans and policies).

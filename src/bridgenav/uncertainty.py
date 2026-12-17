@@ -20,10 +20,14 @@ class PerturbedCurrent(CaCurrent):
     correlation); use K >= 64."""
 
     def __init__(self, nominal: CaCurrent | None, rng: np.random.Generator, sd_scale=0.10,
-                 sd_dir_deg=3.0, sd_field=0.15, ell=300.0, K=12, spectrum="band", sd_field_n=None, ell_n=None):
+                 sd_dir_deg=3.0, sd_field=0.15, ell=300.0, K=12, spectrum="band", sd_field_n=None, ell_n=None,
+                 sd_dir_mid_deg=0.0, ell_dir=200.0, K_dir=32):
         """sd_field_n, ell_n (spectrum "se" only): amplitude of the y (east) component and correlation
         length along y; None = isotropic. On the straight synthetic paths (along x) these are the
-        cross-channel values and sd_field, ell the along-channel ones (calibrated anisotropy)."""
+        cross-channel values and sd_field, ell the along-channel ones (calibrated anisotropy).
+        sd_dir_mid_deg, ell_dir: mid-scale direction error, a rotation angle that varies along x as a
+        squared-exponential process (K_dir random Fourier features), added to the global e_d. Its random
+        numbers are drawn after all others, so the global and field parts of a seed are unchanged."""
         self.nom = nominal
         self.es = float(rng.normal(0.0, sd_scale))
         self.ed = float(rng.normal(0.0, math.radians(sd_dir_deg)))
@@ -39,11 +43,31 @@ class PerturbedCurrent(CaCurrent):
         self.amp = rng.normal(0, 1, (2, K)) * math.sqrt(2.0 / K)
         self.amp[0] *= sd_field
         self.amp[1] *= sd_field if (sd_field_n is None or spectrum != "se") else sd_field_n
+        self.kd = None
+        if sd_dir_mid_deg and sd_dir_mid_deg > 0.0:
+            self.kd = rng.normal(0.0, 1.0 / ell_dir, K_dir)
+            self.phd = rng.uniform(0, 2 * math.pi, K_dir)
+            self.ampd = rng.normal(0, 1, K_dir) * math.sqrt(2.0 / K_dir) * math.radians(sd_dir_mid_deg)
+
+    def angle(self, x, M=np):
+        """Rotation angle of the flow at along-channel coordinate x (global + mid-scale part)."""
+        if self.kd is None:
+            return self.ed
+        if M is np and np.ndim(x) == 0:
+            return self.ed + float(self.ampd @ np.cos(self.kd * float(x) + self.phd))
+        a = self.ed + 0.0 * x
+        for i in range(len(self.kd)):
+            a = a + self.ampd[i] * M.cos(self.kd[i] * x + self.phd[i])
+        return a
 
     def _expr(self, x, y, M):
         if self.nom is not None:
             vx, vy = self.nom._expr(x, y, M)
-            c, s = math.cos(self.ed), math.sin(self.ed)
+            if self.kd is None:
+                c, s = math.cos(self.ed), math.sin(self.ed)
+            else:
+                a = self.angle(x, M)
+                c, s = M.cos(a), M.sin(a)
             f = 1.0 + self.es
             vx, vy = f * (c * vx - s * vy), f * (s * vx + c * vy)
         else:

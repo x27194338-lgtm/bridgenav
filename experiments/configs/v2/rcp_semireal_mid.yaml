@@ -1,0 +1,35 @@
+# v2 follow-up M1: the real-error benchmark (as rcp_semireal + rcp_info_semireal) with the planner's error model
+# extended by the mid-scale direction term (err_model: mid; experiments/v2/calib_rotation_scale.py, maximum
+# likelihood without the true survey). Same configurations and seeds as V2 (scene keys exclude err_model), so
+# every run pairs with its V2 twin. The seven navigators whose design uses the error model.
+# 2 geometry variants x 2 discharge cases x 6 ordered survey pairs x 2 directions x 4 placements x 7 navigators
+# = 1344 cases x 10 runs.
+fixed:
+  vessel: gms
+  off_L: 0.5
+  width_B: 4.0
+  approach_L: 4.0
+  exit_L: 3.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  n_mc: 10
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+  seed_base: 0
+  err_model: mid
+grid:
+  geom:
+    - {name: real, D_L: 3.0}
+    - {name: tight, D_L: 2.0, speed: 1.11}
+  prior: ["2016", "2020", "2024"]
+  truth: ["2016", "2020", "2024"]
+  direction: [1, -1]
+  n0: [-90.0, -30.0, 30.0, 90.0]
+  discharge: [known, uncertain]
+  method: [RCP, FUS-RCP, HIST-RCP, LQG, HFB, POL, CC-LQG]
+exclude:
+  - {prior: "2016", truth: "2016"}
+  - {prior: "2020", truth: "2020"}
+  - {prior: "2024", truth: "2024"}

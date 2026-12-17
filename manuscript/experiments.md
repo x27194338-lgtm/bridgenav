@@ -143,3 +143,39 @@ Interpretation rules, fixed in advance:
 - A claim is reported as **supported** only if its comparison holds at the pre-specified level.
 - Failure counts that rest on a single scene are reported as such.
 - Every comparison is reported, whatever its outcome.
+
+## E. Follow-ups after the additions (plan fixed before the runs, 2026-12-17)
+Why: the real-error test went against the information designs (F14), and the main benchmark draws its truth from
+the planner's own error model. Both are answered on the server by `scripts/run_v2_followup.sh` (README_V2.md).
+
+**Calibration (done, local, deterministic).** The St. Louis direction error is not one rotation of the flow. A
+maximum-likelihood fit of global + mid-scale + local parts to the lane-mean cross-flow profiles
+(`experiments/v2/calib_rotation_scale.py`) gives:
+- no global part and a 2.0° rotation varying along the reach, correlation length 200 m (95 % 80–300 m);
+- likelihood ratio against the V2 model 26.7 (approximate p 2e-6);
+- the speed error has no such term (p = 0.28).
+
+The planner's model gains the term `sd_dir_mid_deg` / `ell_dir` (stochlin.CurrentErrorModel; truth sampler
+uncertainty.PerturbedCurrent). The cross-channel short-range field gives up the variance the new term carries.
+
+**Local pilot (done; 8 real-error configurations, 240 runs paired with V2):**
+
+| design | failures, V2 model | failures, mid-scale model |
+|---|---|---|
+| HIST-RCP | 45 | 1 |
+| FUS-RCP | 25 | 13 |
+| RCP | 11 | 7 |
+
+The configurations were selected for their V2 failures, so the full set decides.
+
+| id | experiment | cases | comparisons (unit) | expected |
+|---|---|---|---|---|
+| M1 | real errors, 192 configurations, 7 navigators with the mid-scale model | 1,344 x 10 | per navigator mid vs V2 model (configuration sign test); ranking under mid: RCP vs LQG, HFB, CC-LQG, POL; FUS-RCP and HIST-RCP vs RCP | HIST-RCP and FUS-RCP improve; RCP no worse; obs/exp closer to 1 |
+| M2 | synthetic GMS D3, truths dir_mid / dir_mid@mid / nominal@mid, 5 navigators | 180 x 25 | per navigator, runs paired by seed (McNemar): dir_mid@mid vs dir_mid (right model), nominal@mid vs nominal (cost if V2 was right) | history designs fail under dir_mid with the V2 model and recover with the mid model; small cost under nominal |
+| H0 | shallow-water flows (ANUGA) of a two-bridge reach: 3 scenarios (section-mean current downbound 0.40 / 0.50 U, upbound 0.30 U; about 1.55 times that in the spans) x (forecast + 12 members: discharge N(1, 0.1), inflow skew N(0, 0.25), Manning U(0.025, 0.035)) | 39 flows | fitted error structure per ensemble (global / mid-scale / local direction, LR test) | a mid-scale direction term in physical flows too |
+| H1 | navigation in the members' flows, plan on the forecast; planner model calibrated on the other members | 432 (x 10; RH-CE x 4) | member-level sign tests: RCP vs V1, LQG, HFB, POL, CC-LQG, RH-CE; FUS-RCP, HIST-RCP vs RCP; X@mid vs X@v2 | RCP's lead holds without a model-drawn truth; obs/exp reported |
+
+Rules as in D:
+- a claim is supported only if its comparison holds;
+- every comparison is reported, whatever its outcome;
+- members (H) and configurations (M1) are the statistical units, because their runs share one flow.

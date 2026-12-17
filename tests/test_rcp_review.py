@@ -98,7 +98,7 @@ def test_current_estimator_recovers_a_uniform_cross_error():
     rng = np.random.default_rng(0)
     for s in np.arange(0.0, 400.0, 2.0):
         est.add(s, s, 0.0, np.array([1.1, 0.05]) + rng.normal(0, 0.01, 2))
-    es, ed, cen, A = est.posterior()
+    es, ed, cen, A, _mid = est.posterior()
     cur = CorrectedCurrent(nom, es, ed, cen, A, 28.0, 28.0)
     vx, vy = cur.velocity(390.0, 0.0)
     assert abs(vy - 0.05) < 0.01 and abs(vx - 1.1) < 0.01

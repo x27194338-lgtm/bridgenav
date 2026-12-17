@@ -44,6 +44,11 @@ class CurrentErrorModel:
     kind "se": f in path components (along, cross) with standard deviations sd_t, sd_n and the
         anisotropic squared-exponential correlation exp(-ds^2/2 ell_s^2 - dn^2/2 ell_n^2)
         (calibrated from repeated ADCP surveys, experiments/v2/calib_current_uncertainty.py).
+
+    Mid-scale direction error (optional, sd_dir_mid_deg > 0): the rotation angle is e_d + m(s), with m a
+    zero-mean process along the path (arc length s) of standard deviation sd_dir_mid_deg and squared-exponential
+    correlation of length ell_dir, i.e. a rotation of the flow that changes along the reach (calibrated on the
+    St. Louis surveys, experiments/v2/calib_rotation_scale.py: ~2 deg, ~200 m).
     """
     sd_scale: float = 0.10
     sd_dir_deg: float = 3.0
@@ -54,6 +59,8 @@ class CurrentErrorModel:
     sd_n: float = 0.07
     ell_s: float = 70.0
     ell_n: float = 40.0
+    sd_dir_mid_deg: float = 0.0
+    ell_dir: float = 200.0
 
     def field_corr(self, d):
         if self.kind == "fourier":
@@ -88,6 +95,10 @@ class CurrentErrorModel:
         v = Vnom.reshape(-1)
         rv = np.stack([-Vnom[:, 1], Vnom[:, 0]], 1).reshape(-1)
         C += self.sd_scale ** 2 * np.outer(v, v) + math.radians(self.sd_dir_deg) ** 2 * np.outer(rv, rv)
+        if self.sd_dir_mid_deg > 0.0:
+            s = np.asarray(S if S is not None else P[:, 0], float)
+            Km = np.exp(-0.5 * ((s[:, None] - s[None, :]) / self.ell_dir) ** 2)
+            C += math.radians(self.sd_dir_mid_deg) ** 2 * np.kron(Km, np.ones((2, 2))) * np.outer(rv, rv)
         return C
 
 

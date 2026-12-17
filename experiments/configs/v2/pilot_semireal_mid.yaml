@@ -1,0 +1,32 @@
+# Local pilot (step 1 of notes/v2_info_results_analysis.md, section 6): the planner's error model with the
+# mid-scale direction term (err_model: mid, calibrated leave-one-survey-out, experiments/v2/calib_rotation_scale.py)
+# on the real-error configurations where the V2 information designs failed, plus one control without failures.
+# Seeds are V2's (scene keys do not contain err_model), so every run pairs with its V2 run.
+# Run with experiments/v2/pilot_semireal_mid.py (RCP first, then the designs derived from its plan).
+fixed:
+  vessel: gms
+  off_L: 0.5
+  width_B: 4.0
+  approach_L: 4.0
+  exit_L: 3.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  ds: 15.0
+  n_mc: 10
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+  seed_base: 0
+  geom: {name: real, D_L: 3.0}
+  err_model: mid
+grid:
+  cfg:
+    - {prior: "2024", truth: "2020", direction: 1, n0: 30.0, discharge: known}       # V2: FUS 7, HIST 2, RCP 0
+    - {prior: "2020", truth: "2024", direction: -1, n0: 90.0, discharge: known}      # V2: FUS 10, HIST 10, RCP 0
+    - {prior: "2020", truth: "2024", direction: -1, n0: -30.0, discharge: uncertain} # V2: FUS 2, HIST 10, RCP 5
+    - {prior: "2016", truth: "2024", direction: 1, n0: -30.0, discharge: uncertain}  # V2: FUS 4, HIST 0, RCP 5
+    - {prior: "2020", truth: "2016", direction: 1, n0: 90.0, discharge: uncertain}   # V2: FUS 2, HIST 8, RCP 0
+    - {prior: "2016", truth: "2024", direction: 1, n0: -30.0, discharge: known}      # V2: FUS 0, HIST 10, RCP 1
+    - {prior: "2020", truth: "2024", direction: -1, n0: -30.0, discharge: known}     # V2: FUS 0, HIST 5, RCP 0
+    - {prior: "2016", truth: "2020", direction: 1, n0: -90.0, discharge: known}      # V2: no failures (control)
+  method: [RCP, FUS-RCP, HIST-RCP]

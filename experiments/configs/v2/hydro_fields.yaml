@@ -1,0 +1,20 @@
+# H0: shallow-water (ANUGA) flow ensembles of the two-bridge reach (experiments/v2/hydro_fields.py).
+# A Rhine-like straight reach for the inland ship (GMS, 105 x 9.5 m, 2.78 m/s): about 275 m wide, parabolic section
+# (10 m at the thalweg, 4 m at the banks), two bridges 3L apart with 12 x 25 m piers every 50 m across the whole
+# river (38 m clear spans); the navigable spans are offset by 0.5L. Forecast: Manning 0.030, symmetric inflow.
+# Ensemble: discharge factor N(1, 0.10) (rating-curve uncertainty, as the 10 % of the V2 error model),
+# inflow skew N(0, 0.25) (share of the discharge shifted across the channel by upstream conditions),
+# Manning U(0.025, 0.035). Scenarios: forecast cross-section mean speed 0.40 and 0.50 of the ship's speed
+# downbound, 0.30 upbound. The spans run about 1.55 times faster than the section mean (piers block 22 % of the
+# section; the local prototype gave 3.2-3.5 m/s in the spans at a mean of 2.2 m/s), i.e. about 0.62 / 0.78 U
+# downbound and 0.47 U upbound in the openings, the range where the V2 envelope separates the navigators.
+ship_speed: 2.777
+reach: {D_L: 3.0, off_L: 0.5, width_B: 4.0, approach_L: 4.0, exit_L: 3.0, pier_lat: 12.0, pier_long: 25.0,
+        river_half_L: 0.7, h_thalweg: 10.0, h_bank: 4.0, margin_up: 400.0, margin_down: 300.0}
+solver: {t_spin: 1200.0, t_avg: 600.0, yieldstep: 10.0, area_max: 80.0, area_fine: 10.0, grid_h: 5.0}
+forecast: {manning: 0.030, skew: 0.0}
+ensemble: {n: 12, seed: 2027, sd_Q: 0.10, sd_skew: 0.25, manning: [0.025, 0.035]}
+scenarios:
+  - {name: down_040, direction: 1, Uc_U: 0.40}
+  - {name: down_050, direction: 1, Uc_U: 0.50}
+  - {name: up_030, direction: -1, Uc_U: 0.30}

@@ -554,3 +554,47 @@ Organised in manuscript/ (README, paper.md, findings.md F1-F13, literature.md, e
   wide margin; novelty in formulation, bound and insight rather than control theory.
 - Recommended: error model with a between-bridge scale (small); physics-based flow at the openings (2D
   shallow water, medium-large); reframing (writing). Awaiting the user's decision.
+
+## 2026-12-17 (cont.) — follow-ups: between-bridge error term (pilot) and a shallow-water benchmark (prepared)
+- **The direction error at St. Louis varies along the reach.**
+  - Lane-mean cross-flow residuals (4 lanes, 7 transects per survey pair) were fitted by maximum likelihood
+    (`experiments/v2/calib_rotation_scale.py`; `src/bridgenav/errfit.py`, exact lane factorisation).
+  - Result: global 0°, mid-scale 2.0° at a 200 m correlation length (95 % 80–300 m), local 1.4°.
+  - Likelihood ratio against one global rotation (the V2 model): 26.7.
+  - The speed error has no such term (p = 0.28).
+  - Correction to the analysis note: the adjacent-transect correlation of the raw residual is about 0, so the
+    100–200 m gridded correlations quoted there are weak evidence. The lane-mean profiles are the right
+    statistic.
+- **Error model.** The planner's model gains `sd_dir_mid_deg` / `ell_dir`:
+  - `stochlin.CurrentErrorModel.cov`;
+  - truth sampler `uncertainty.PerturbedCurrent`, whose extra random numbers are drawn last, so V2 seeds are
+    unchanged;
+  - RH-CE estimator, posterior mid-scale rotation.
+
+  Keys enter the plan cache only when the term is used, so V2 runs are unchanged. Tests: tests/test_midscale.py.
+- **Local pilot** (8 real-error configurations where V2 designs failed, 240 runs paired with V2): HIST-RCP
+  45 → 1 failures, FUS-RCP 25 → 13, RCP 11 → 7. FUS-RCP still fails in one configuration that RCP and HIST-RCP
+  pass. Suspected cause: real flow structure attributed to log bias. Selection on V2 failures, so the full set
+  (M1) decides.
+- **Shallow-water benchmark** (`src/bridgenav/hydro.py`, ANUGA 4.2.0):
+  - straight channel about 275 m wide, parabolic bed (10 / 4 m), two rows of 12 x 25 m piers every 50 m;
+  - inflow by discharge-weighted inlet operators (optional skew), fixed downstream level, reflective banks
+    and piers; time-mean of the depth-averaged velocity on the scene grid.
+  - Two bugs found and fixed in the prototype:
+    - sliver triangles from refinement zones 0.5 m from the banks forced a time step about 50 times too small;
+    - anuga passes coordinates relative to the mesh corner to quantity functions and stores centroids that
+      way, which shifted the bed and the output.
+  - Corrected prototype (27k triangles, 0.9 s wall per simulated second):
+    - jets of 3.2–3.5 m/s through the spans at a 2.2 m/s section mean;
+    - pier wakes about 250 m long, nose deflection up to ±0.4 m/s;
+    - about 0.23 m/s of vortex unsteadiness around the time mean.
+  - Scenarios set to section means of 0.40 / 0.50 U downbound and 0.30 U upbound, because the spans run about
+    1.55 times faster.
+- **Server follow-ups (`scripts/run_v2_followup.sh`)**, analysis plan in manuscript/experiments.md section E:
+  - M1: real errors with the mid-scale model;
+  - M2: synthetic mid-scale truth and planner;
+  - H0: 39 flows;
+  - H1: navigation in the members' flows, 12 navigators, planner calibrated leave-one-member-out.
+
+  Aggregator: `experiments/v2/aggregate_followup.py`. Local smoke tests of M1 and M2 pass (12 cases); the
+  hydro smoke is in progress.

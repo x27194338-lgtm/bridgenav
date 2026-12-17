@@ -12,3 +12,9 @@ PyYAML==6.0.5
 cvxpy==1.9.4
 clarabel==0.11.1
 pytest==9.2.0
+# shallow-water benchmark (bridgenav.hydro, experiments/v2/hydro_fields.py); anuga pulls pymetis on Linux
+anuga==4.2.0
+meshpy==2026.1.1
+netCDF4==1.7.5.1.post1
+dill==0.4.1
+xarray==2026.12.0

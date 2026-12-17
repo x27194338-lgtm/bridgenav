@@ -124,19 +124,23 @@ def resolve_unc(u, Vc):
         if spec == "se" and ell_n is not None:
             ell = math.sqrt(ell * ell_n)
         ell_n = None
-    return dict(sd_scale=float(u["sd_scale"]), sd_dir_deg=float(u["sd_dir_deg"]), sd_field=st, sd_field_n=sn,
-                ell=ell, ell_n=ell_n, K=int(u.get("K", 64)), spectrum=spec)
+    out = dict(sd_scale=float(u["sd_scale"]), sd_dir_deg=float(u["sd_dir_deg"]), sd_field=st, sd_field_n=sn,
+               ell=ell, ell_n=ell_n, K=int(u.get("K", 64)), spectrum=spec)
+    if float(u.get("sd_dir_mid_deg") or 0.0) > 0.0:     # mid-scale direction error (only when used: plan-cache keys)
+        out.update(sd_dir_mid_deg=float(u["sd_dir_mid_deg"]), ell_dir=float(u.get("ell_dir", 200.0)) * g)
+    return out
 
 
 def error_model(ua):
     """The planner's current-error model (stochlin.CurrentErrorModel) from resolved parameters."""
     from bridgenav.stochlin import CurrentErrorModel
+    mid = dict(sd_dir_mid_deg=float(ua.get("sd_dir_mid_deg", 0.0)), ell_dir=float(ua.get("ell_dir", 200.0)))
     if ua["spectrum"] == "se" and ua.get("sd_field_n") is not None:
         return CurrentErrorModel(kind="se", sd_scale=ua["sd_scale"], sd_dir_deg=ua["sd_dir_deg"], sd_t=ua["sd_field"],
-                                 sd_n=ua["sd_field_n"], ell_s=ua["ell"], ell_n=ua["ell_n"] or ua["ell"])
+                                 sd_n=ua["sd_field_n"], ell_s=ua["ell"], ell_n=ua["ell_n"] or ua["ell"], **mid)
     kind = "se_iso" if ua["spectrum"] == "se" else "fourier"
     return CurrentErrorModel(kind=kind, sd_scale=ua["sd_scale"], sd_dir_deg=ua["sd_dir_deg"], sd_field=ua["sd_field"],
-                             ell=ua["ell"])
+                             ell=ua["ell"], **mid)
 
 
 def merged_unc(c):

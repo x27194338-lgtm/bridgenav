@@ -1,0 +1,39 @@
+# H1: navigation in shallow-water flows (experiments/v2/run_rcp_hydro.py, fields from hydro_fields.yaml).
+# Plan on the forecast solution, sail in each ensemble member's flow; planner error model calibrated on the
+# other members (leave one out). Navigators: the eight of the V2 comparison with the calibrated mid-scale model
+# (RH-CE with 4 runs per member: its re-planning costs about 25 plain runs), plus the three information designs
+# with the V2-style model (one global rotation) to test the mid-scale term in physical flows.
+# 3 scenarios x 12 members x 12 navigators = 432 cases (x 10 runs; RH-CE x 4).
+fixed:
+  vessel: gms
+  D_L: 3.0
+  off_L: 0.5
+  width_B: 4.0
+  approach_L: 4.0
+  exit_L: 3.0
+  pier_lat: 12.0
+  pier_long: 25.0
+  river_half_L: 0.7
+  ds: 15.0
+  n_mc: 10
+  n_mc_rh: 4
+  sensor_sd: 0.07
+  z: 2.0
+  block: 2
+  seed_base: 0
+grid:
+  scenario: [down_040, down_050, up_030]
+  member: [m00, m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11]
+  nav:
+    - {method: V1, err_model: mid}
+    - {method: LQG, err_model: mid}
+    - {method: HFB, err_model: mid}
+    - {method: POL, err_model: mid}
+    - {method: CC-LQG, err_model: mid}
+    - {method: RH-CE, err_model: mid}
+    - {method: RCP, err_model: mid}
+    - {method: FUS-RCP, err_model: mid}
+    - {method: HIST-RCP, err_model: mid}
+    - {method: RCP, err_model: v2}
+    - {method: FUS-RCP, err_model: v2}
+    - {method: HIST-RCP, err_model: v2}
