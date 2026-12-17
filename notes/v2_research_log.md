@@ -532,3 +532,25 @@ Organised in manuscript/ (README, paper.md, findings.md F1-F13, literature.md, e
   (B1-B6, I1, I3; Holm), envelope crossings and figure.
 - Minimal local smoke (GMS D3 +0.8, 2 runs per case, cached plans; every addition path incl. RH-CE under log bias,
   z_d = 4, width 4.5B, one semireal configuration, the analytic step): all cases ok, AGGREGATE OK. 28 tests pass.
+
+## 2026-12-17 (cont.) — server results of the additions (56f8fcc): analysis — notes/v2_info_results_analysis.md
+- Integrity: 2,354/2,354 cases; local `aggregate_info.py --check` reproduces the server's report exactly.
+- Pre-specified B1-B6 all as expected:
+  - FUS-RCP = RCP nominally;
+  - FUS-RCP >> LQG;
+  - CC-LQG ~ LQG, and RCP > CC-LQG (Holm p = 0.03);
+  - HIST-RCP >> HFB;
+  - FUS-RCP >> FUS-V1.
+- Envelope at 1 % risk: LQG/CC-LQG/RH-CE 0.53 U -> RCP/FUS-RCP 0.81 U (simulated; model 0.75).
+- Log misalignment is the hazard: at 3° RCP/LQG/POL/CC-LQG fail 300/300; FUS-RCP fails 5.
+- Tanker saturation removed by z_d = 4.
+- Against us: real survey errors. RCP is still best (22 vs LQG 101; 17:5 configurations) but FUS-RCP fails
+  47, and its risk is under-predicted 23x. History designs fail only at the second bridge.
+  - Cause: the real residual is correlated at 100–300 m along the channel, the bridge spacing, and the error
+    model has no term for that.
+- Findings re-graded (F4, F13 established; F7, F8 restricted to model-consistent errors; new F14-F16).
+- Extra tables: experiments/v2/analyse_info_results.py.
+- Verdict on "toy / not SOTA": rigorous but stylised scenario layer; best performer on this problem by a
+  wide margin; novelty in formulation, bound and insight rather than control theory.
+- Recommended: error model with a between-bridge scale (small); physics-based flow at the openings (2D
+  shallow water, medium-large); reframing (writing). Awaiting the user's decision.

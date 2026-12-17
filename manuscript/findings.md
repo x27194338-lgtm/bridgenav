@@ -1,8 +1,19 @@
 # Findings
 
 Each finding: statement, evidence (numbers and source), status, and what would change it. Sources:
-V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4 = local studies of this phase
-(`experiments.md` section B). "Feasible scenes" = the 23 benchmark scenes with a positive-clearance nominal plan.
+- V2: server results `9ce131d` (analysis `notes/v2_results_analysis.md`).
+- S: server results of the additions, `56f8fcc` (analysis `notes/v2_info_results_analysis.md`; tables from
+  `info_summary/info_report.md` and `experiments/v2/analyse_info_results.py`).
+- L1–L4: local studies of the earlier phase (`experiments.md` section B).
+
+"Feasible scenes" = the 23 benchmark scenes with a positive-clearance nominal plan.
+
+**Re-grading after S (2026-12-17):**
+- F4 and F13 are now established.
+- F7 holds for model-consistent errors only: it fails the real-error test (F14).
+- F8 holds as a model bound only.
+- New: F14 (real errors are non-stationary between openings), F15 (misalignment is the hazard) and F16
+  (the bound as a go/no-go test).
 
 ---
 
@@ -58,7 +69,13 @@ V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4
   well-conditioned RCP0 plan, but it stays below RCP's 10.1 m.
 - With the H2 gain fixed, no plan leaves the 3σ rudder reserve; the reserve had to be softened (exact
   penalty) for the planner to run at all.
-- **Status: provisional (5 scenes, local)**; E1 tests all 24 scenes.
+- **S, all 23 feasible scenes (2,300 paired runs):**
+  - CC-LQG 18 failures, LQG 27: discordant 12:21, p = 0.16, not significant.
+  - Its 5 % clearance is above LQG's in 17 of 20 scenes (p = 0.003), so tightening helps the tail a little.
+  - RCP beats CC-LQG 5:18 (Holm p = 0.032), with a higher 5 % clearance in 19 of 23 scenes (median +1.1 m).
+  - Envelope: CC-LQG's 1 % limit is 0.53 U, the same as LQG; RCP's is 0.81 U.
+  - Real survey errors: CC-LQG 107 failures against RCP's 22 (configurations 3:16, p = 0.004).
+- **Status: established.**
 
 ### F5. Joint design keeps plan and feedback compatible
 - **V2.** Each two-step design fails in its own class of scenes, and RCP fails in neither:
@@ -107,9 +124,20 @@ V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4
   - FUS-RCP has the largest 5 % clearance in 4/5 scenes nominally and in 5/5 under bias.
   - Hardest scene (D3 +0.8): FUS-RCP 0 and 1 failures (nominal, bias) vs RCP 0 and 65 (discordant 64:0 under
     bias, p = 1e-19). The 5 % clearance is 1.8 / 1.4 m vs RCP's 1.1 / 0 m.
-- **Status: provisional** (local, GMS only; E1/E2 cover all 24 scenes, the 11 truths and the tanker). The
-  fused feedback is designed on RCP's frozen plan; joint design for the fused set (D1) appears unnecessary,
-  since it matches or beats RCP in every scene.
+- **S, full scale.**
+  - Benchmark (B1): FUS-RCP 5 failures, RCP 5 (1:1). Its 5 % clearance is higher in 17 of 22 scenes,
+    so there is no nominal cost.
+  - Log-error truths, GMS D3, 300 runs each: log_day 1 vs RCP's 65, log_gyro (3°) 5 vs 300, log_neg 0 vs 10.
+    Paired p < 0.002 for each.
+  - Its envelope keeps 0.81 U.
+  - The prior sensitivity is graceful (F15).
+- **S, real survey errors (St. Louis, 1,920 paired runs):**
+  - FUS-RCP fails 47 runs, against RCP's 22. By configuration it is 5 better and 9 worse (p = 0.42).
+  - The model expected 2.1 failures: a 23-fold under-prediction.
+  - The vulnerability removal does not transfer to real field errors (F14).
+- **Status: established for errors consistent with the model. Not supported under real survey errors.**
+  The claim "without loss" must be restricted. What would change it: a fused design built on an error model
+  with a between-bridge scale, which then matches RCP on real errors (next step 1 in the analysis note).
 
 ### F8. The drift history carries almost all the information of an unbiased current sensor; a biased log does not
 - **L1, prescient bounds on RCP's plan.** No linear feedback on these measurements can exceed these margins,
@@ -125,9 +153,21 @@ V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4
 - The causal policies differ more than the bounds. The current sensor reveals the coherent error at once;
   the drift reveals it only after it has moved the ship. Fusion gets the speed of the first and the bias
   immunity of the second.
-- **Status: provisional** (model-based).
-- **Implication.** A ship does not need a perfect speed log. It needs a model of its log's errors and its own
-  drift over ground.
+- **S, analytic study on all 34 scenes.**
+  - Unbiased current bound vs history bound: within 0.25 m in every scene.
+  - The uncalibrated current-only bound loses 5–9 m whenever there is a current, and 0.3–0.5 m in still
+    water.
+  - The causal designs reach less than their bound: about 0 in still water, 1.5–2.4 m in strong following
+    currents (4.5 m in the infeasible scene). This is the most that preview of the same measurements could
+    add, e.g. from bridge-mounted current meters.
+- **S, simulation:** the history's equivalence holds for errors drawn from the model. Under real survey
+  errors the history designs fail where the measured current does not (HIST-RCP 100 failures, RCP 22;
+  F14). The bound is a statement about the model, not about the river.
+- **Status: established as a model result. Contradicted for real errors.**
+- **Implication (revised).**
+  - A ship needs either a calibrated log (≤ about 0.2°), which makes direct current feedback robust in
+    every test, or a model of its log's errors plus its own drift. The second option is only as good as
+    the error model.
 
 ## Prediction and its limits
 
@@ -138,14 +178,32 @@ V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4
   - RCP: 5 / 2.2 (the excess is saturation on the tanker).
 - **Semireal:** real cross-regime survey errors are under-predicted 2–4×.
 - **L1** extends the model's validity to sensor-bias questions (F6).
+- **S, nominal truth (errors drawn from the model):** observed / expected is 0.82–1.16 for most designs,
+  POL 1.28, FUS-V1 1.42. This calibration is partly self-referential, because the truth is the planner's own
+  error model.
+- **S, real survey errors** (1,920 runs per navigator), observed / expected:
+
+  | V1 | RCP | POL0 | CC-LQG | LQG | HFB | HIST-RCP | POL | FUS-RCP |
+  |---|---|---|---|---|---|---|---|---|
+  | 1.1 | 1.8 | 2.0 | 2.3 | 2.4 | 2.8 | 3.3 | 6.5 | 23 |
+
+  - The more a design exploits the error model's structure, the more its predicted risk depends on that
+    structure being right.
 - **Status: established.**
+  - Under real errors the closed form is a ranking tool, not a calibrated risk.
+  - The paper must state this, and a better-structured error model is the remedy (F14).
 
 ### F10. Actuator use is the price, and saturation the failure mode, of risk-optimal designs
 - **V2.**
   - RCP and POL0 spend 18–24 % of the passage above 20° of rudder; LQG spends 8 %.
   - All five of RCP's feasible-scene failures are saturation events on the tanker; LQG passed those seeds.
   - Rudder use alone does not explain the gain: V1-STIFF uses as much rudder and fails 5.4 % of runs.
-- **Status: established.** Not addressed yet.
+- **S, rudder reserve (tanker downbound, 600 runs):** z_d = 4 instead of 3 removes every failure (RCP 5 → 0,
+  FUS-RCP 4 → 0; all discordant one way, p = 0.06 / 0.13).
+  - Cost: 1.2 m of 5 % clearance on about 12 m.
+  - The mean peak rudder falls from 30° to 27°, and the time above 20° from 22 % to 16 %.
+- **Status: established.** Saturation is controlled by a design parameter. A hull-specific reserve
+  (z_d = 4 for the tanker) is the recommended setting.
 
 ## Operating envelope
 
@@ -173,7 +231,25 @@ V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4
   | simulated | 0 % | 0 % | 4 % | 1 % | 16 % | 12 % |
 
   The model is slightly pessimistic for the history designs because of their model-error floor.
-- **Status: provisional (model).** E3 verifies it in simulation.
+- **S, simulation (100 runs per point).** Strongest current before failures exceed 1 % / 5 %:
+
+  | navigator | 1 % | 5 % |
+  |---|---|---|
+  | LQG | 0.53 U | 0.64 U |
+  | CC-LQG | 0.53 U | 0.67 U |
+  | RH-CE (25 runs per point) | 0.53 U | 0.71 U |
+  | HFB | 0.60 U | 0.71 U |
+  | HIST-RCP | 0.65 U | 0.82 U |
+  | POL | 0.73 U | 0.80 U |
+  | RCP | 0.81 U | 0.83 U |
+  | FUS-RCP | 0.81 U | 0.84 U |
+
+  - At 0.8 U: RCP and FUS-RCP fail 0/100 [0, 3.6 %]; LQG 16/100 [9, 25 %].
+  - The model predicted LQG, HFB and POL within 0.01 U. It was conservative for RCP and FUS-RCP (by 0.05 U)
+    and optimistic for HIST-RCP (by 0.04 U).
+  - Width at 0.8 U: at 3.5 B, FUS-RCP 12 %, RCP 19 %, LQG 43 %; at 3 B all fail (F16).
+- **Status: established** (nominal log; the log-bias envelope is model-predicted only).
+  The navigable current rises from about 1.5 to about 2.2 m/s for this ship: +50 %.
 - **Why it matters:** it turns the comparison into an operating limit, the kind of quantity behind
   high-water closures and the Seine's water-level limits. It also makes the evidence independent of any
   single scene (F11).
@@ -197,7 +273,85 @@ V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4
   - V1: 24.8 / 26.7 / 14.6 / 15.4
 - Statistical power is low.
 - **St. Louis:** no contacts by any navigator. High-water upbound is propulsion-limited.
+- **S, all navigators, 192 configurations × 10 runs, failures:**
+
+  | RCP | POL | FUS-RCP | HIST-RCP | LQG | POL0 | CC-LQG | HFB | V1 |
+  |---|---|---|---|---|---|---|---|---|
+  | 22 | 31 | 47 | 100 | 101 | 106 | 107 | 116 | 391 |
+
+  Configuration-level sign tests (the right unit, since each configuration has one real error field):
+
+  | RCP vs | configurations, RCP better : worse | p |
+  |---|---|---|
+  | LQG | 17:5 | 0.017 |
+  | HFB | 19:3 | 0.0009 |
+  | CC-LQG | 16:3 | 0.004 |
+  | HIST-RCP | 21:2 | 0.0001 |
+  | POL | 5:6 | tie |
+  | FUS-RCP | 9:5 | 0.42 |
+
+- **Status: established for RCP**, the only design whose advantage clearly transfers to real errors. Not
+  established for the fused and history designs (F14).
+
+## Real errors and information (S)
+
+### F14. Real errors change between the openings; inferring them from drift fails at the second bridge
+- **Where the real-error contacts happen** (real geometry):
+
+  | design | at bridge 2 | of contacts | at bridge 1 |
+  |---|---|---|---|
+  | HIST-RCP | 93 | 93 | 0 |
+  | HFB | 68 | 70 | 2 |
+  | CC-LQG | 84 | 105 | 21 |
+  | POL0 | 85 | 96 | 11 |
+  | RCP | 16 | 22 | 6 |
+  | LQG | 32 | 51 | 19 |
+
+  - History designs fail at the second bridge exclusively; measured-current feedback fails at both.
+- **Why.** The real residual (discharge scale removed) is correlated along the channel at 100 m (0.08–0.21)
+  and at 200 m (up to 0.41). The planner's field (squared exponential, ℓ ≈ 32 m) gives 0.007 and 0.
+  The real error has structure at the bridge spacing (100–300 m), and the model has no term for it.
+  - Drift-history inference carries what was learned before bridge 1 into the gap between the bridges,
+    where it is wrong.
+  - The measured current is local and sees the change on arrival.
+- **Caveat.** The surveys cover 500 m, and the field is held constant outside them. In the real geometry
+  the measured section begins 145 m before bridge 1, which exaggerates the approach-to-opening change. It
+  does not explain the failures at bridge 2.
+- **Status: established** (mechanism from the run records and the survey correlations).
+- **Consequence:** a between-bridge (mid-scale) term in the error model, calibrated on the surveys, is the
+  next methodological step.
+
+### F15. Log misalignment, not scale error, is the hazard; a tolerance exists
+- **S, GMS D3, 300 runs per cell.**
+
+  | log error (scale / misalignment) | RCP failures |
+  |---|---|
+  | 3.7 % / 0° | 1 |
+  | 0.3 % / 0.2° | 1 |
+  | −2 % / −1° | 10 |
+  | 2 % / 1° | 65 |
+  | 2 % / 3° | 300 (also LQG, POL, CC-LQG) |
+
+- The sign matters, because the bias interacts with the offset of the openings.
+- FUS-RCP: 0, 0, 0, 1, 5 failures for the same five tiers.
+- Prior sensitivity:
+  - A too-tight assumed prior (0.5 % / 0.25°) loses robustness to 3° (12 failures; 5 % clearance 0.3 m).
+  - A wide prior (4 % / 3°) costs about 0.3 m of 5 % clearance nominally.
 - **Status: established.**
+- **Consequence:** a sensor requirement. The misalignment must stay below the tolerance (between 0.2° and 1°
+  here; a closed-form tolerance curve is cheap to compute) for measured-current feedback. Otherwise use the
+  fused design.
+
+### F16. Beyond the prescient bound no design helps: the bound is a go/no-go test
+- **S, width sweep at 0.8 U.**
+  - At 3 beams every navigator fails 74–99 %, and LQG is best.
+  - The prescient bound for the fused information is −0.24 m there: no linear causal feedback on these
+    measurements can keep the 2σ margin.
+  - At 3.5 beams the bound is +0.94 m and the risk-optimal designs separate (FUS-RCP 12 %, RCP 19 %,
+    LQG 43 %).
+- **Status: established** (one sweep).
+- **Use:** decide before the passage whether it can be made at the stated risk with the information on
+  board, which is the kind of rule behind high-water closures.
 
 ---
 
@@ -211,3 +365,9 @@ V2 = server results `9ce131d` (analysis `notes/v2_results_analysis.md`); L1–L4
 - *"Joint optimisation adds margin in general"*: **refuted.** RCP ≈ POL wherever V1's plan is well-conditioned.
   Its value is compatibility (F5).
 - *"RCP 0 failures in 150 runs"* (local): became 5 in 2,300 at full scale (V2).
+- *"Bias-aware fusion removes the log vulnerability without loss"* (F7, local): **refuted in its general
+  form** (S). It holds for errors drawn from the model. With real survey errors FUS-RCP fails 47 runs, against
+  RCP's 22, and its risk is under-predicted 23-fold.
+- *"A ship needs only its drift, not a perfect log"* (F8, implication): **refuted as a practical
+  statement** (S). It is true of the model bound. In real flows, drift-history designs fail at the second
+  bridge (F14).

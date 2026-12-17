@@ -4,6 +4,20 @@
 The LaTeX manuscript in `paper/` will be revised from this once the provisional findings are confirmed on
 the server.*
 
+> **Status after the server run of the additions (56f8fcc, analysed 2026-12-17;
+> `notes/v2_info_results_analysis.md`).** The abstract below predates it. When it is rewritten:
+> - **Confirmed:**
+>   - CC-LQG does not match RCP: 18 vs 5 failures in 2,300 runs, Holm p = 0.03.
+>   - The navigable current at 1 % risk rises from 0.53 U to 0.81 U, simulated, against a model
+>     prediction of 0.75 U.
+>   - Under a day-to-day log error, FUS-RCP fails 1/300 against RCP's 65/300.
+> - **Must change:** "the results transfer to real survey errors" is true for RCP (22 failures vs LQG's 101
+>   in 1,920 runs) but **not** for the fused design (47). Its closed-form risk is under-predicted 23-fold
+>   on real errors (F14).
+> - The information-robust claim holds only for errors consistent with the model until the error model gains
+>   a between-bridge scale.
+> - Narrative revision waits for the decision on next steps (analysis note, section 6).
+
 ## Working title
 **Anticipate and allocate: risk-calibrated passage of ships through consecutive bridge openings under
 uncertain river currents**
