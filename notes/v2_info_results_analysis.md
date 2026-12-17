@@ -124,11 +124,14 @@ FUS-RCP does not.
   term for. What was learned before bridge 1 is wrong between the bridges.
 - *Correction, same day.* The gridded correlations above interpolate between transects 80 m apart, whose
   raw residuals are uncorrelated, so they are weak evidence. The right statistic is the lane-mean
-  cross-flow profile. A maximum-likelihood fit to it (`experiments/v2/calib_rotation_scale.py`) confirms the
-  conclusion more strongly:
-  - the direction error is a 2.0° rotation varying along the reach (correlation length 200 m, 95 %
-    80–300 m), with no global part;
-  - likelihood ratio 26.7 against one global rotation.
+  cross-flow profile. Fitted on non-overlapping lanes and two independent survey pairs at a time
+  (`experiments/v2/calib_rotation_scale.py`), it gives:
+  - a rotation of 1.6–2.4° varying along the reach (correlation length 150–200 m), with little global part;
+  - bootstrap p values of 0.030, 0.045 and 0.17 against one global rotation.
+
+  The conclusion is plausible but only moderately supported by the surveys. The decisive evidence is the
+  real-error runs, M1 below. An intermediate version of the fit overstated the evidence (likelihood ratio
+  26.7, chi-square p of 2e-6), because of overlapping lanes and a dependent third pair.
 
   The follow-ups are in the research log and `manuscript/experiments.md`, section E.
 - The measured current is local and sees the change when the ship gets there.

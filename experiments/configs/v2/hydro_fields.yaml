@@ -4,7 +4,11 @@
 # river (38 m clear spans); the navigable spans are offset by 0.5L. Forecast: Manning 0.030, symmetric inflow.
 # Ensemble: discharge factor N(1, 0.10) (rating-curve uncertainty, as the 10 % of the V2 error model),
 # inflow skew N(0, 0.25) (share of the discharge shifted across the channel by upstream conditions),
-# Manning U(0.025, 0.035). Scenarios: forecast cross-section mean speed 0.40 and 0.50 of the ship's speed
+# Manning U(0.025, 0.035), and a changed river bed (random shoals and scour as left by bars, dunes and scour
+# between bathymetric surveys: sd 1.0 m, 150 m along / 60 m across, fixed banks; the forecast uses the
+# unchanged bed). Without the bed change a straight reach has almost no direction error (local check: at most
+# 0.3 deg). Local mini-ensembles: 0.75 m gave a 1.3 deg rotation varying over about 125 m, 1.0 m gave 1.8 deg
+# (plus 0.7 deg local), the size of the St. Louis survey-to-survey errors. Scenarios: forecast cross-section mean speed 0.40 and 0.50 of the ship's speed
 # downbound, 0.30 upbound. The spans run about 1.55 times faster than the section mean (piers block 22 % of the
 # section; the local prototype gave 3.2-3.5 m/s in the spans at a mean of 2.2 m/s), i.e. about 0.62 / 0.78 U
 # downbound and 0.47 U upbound in the openings, the range where the V2 envelope separates the navigators.
@@ -13,7 +17,8 @@ reach: {D_L: 3.0, off_L: 0.5, width_B: 4.0, approach_L: 4.0, exit_L: 3.0, pier_l
         river_half_L: 0.7, h_thalweg: 10.0, h_bank: 4.0, margin_up: 400.0, margin_down: 300.0}
 solver: {t_spin: 1200.0, t_avg: 600.0, yieldstep: 10.0, area_max: 80.0, area_fine: 10.0, grid_h: 5.0}
 forecast: {manning: 0.030, skew: 0.0}
-ensemble: {n: 12, seed: 2027, sd_Q: 0.10, sd_skew: 0.25, manning: [0.025, 0.035]}
+ensemble: {n: 12, seed: 2027, sd_Q: 0.10, sd_skew: 0.25, manning: [0.025, 0.035],
+           bed: {sd: 1.0, ell_x: 150.0, ell_y: 60.0, taper: 30.0, K: 64}}
 scenarios:
   - {name: down_040, direction: 1, Uc_U: 0.40}
   - {name: down_050, direction: 1, Uc_U: 0.50}

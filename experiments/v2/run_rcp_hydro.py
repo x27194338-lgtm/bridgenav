@@ -38,10 +38,19 @@ def with_nav(c):
     return dict(c, **(c.get("nav") or {}))
 
 
+SCENE_KEYS = ("vessel", "D_L", "off_L", "width_B", "approach_L", "exit_L", "pier_lat", "pier_long", "ds", "river_half_L",
+              "scenario")
+
+
 def scene_key(c):
-    keys = ("vessel", "D_L", "off_L", "width_B", "approach_L", "exit_L", "pier_lat", "pier_long", "ds", "river_half_L",
-            "scenario", "member", "snapshot")
-    return json.dumps({k: c.get(k) for k in keys}, sort_keys=True)
+    """Key of the run seeds: the scene, the member and the truth variant."""
+    return json.dumps({k: c.get(k) for k in SCENE_KEYS + ("member", "snapshot")}, sort_keys=True)
+
+
+def plan_key(c):
+    """Key of the plan cache: the forecast scene only (one V1 plan per scenario; error-model-dependent designs
+    are keyed by their model as well, so every member still gets its own leave-one-out design)."""
+    return json.dumps({k: c.get(k) for k in SCENE_KEYS}, sort_keys=True)
 
 
 def planner_unc(c):
@@ -52,10 +61,17 @@ def planner_unc(c):
 def scenes(c):
     from bridgenav.experiment import build_synthetic
     from bridgenav.hydro import load_field, field_current
+    from bridgenav.hydro import reach_from_cfg
     geom, x0, meta = build_synthetic(dict(c, Vc=0.0, direction=1, oblique_deg=0.0))
     fd = fields_dir() / "fields"
     pred = load_field(fd / f"{c['scenario']}_pred.npz")
     tru = load_field(fd / f"{c['scenario']}_{c['member']}.npz")
+    mine = reach_from_cfg(c, L=meta["L"], B=meta["B"])
+    for f in (pred, tru):                          # the navigation scene must be the flow's geometry
+        r = f["meta"]["reach"]
+        for k in ("L", "B", "D_L", "off_L", "width_B", "approach_L", "exit_L", "pier_lat", "pier_long", "bank_lo", "bank_hi"):
+            if abs(float(r[k]) - float(getattr(mine, k))) > 1e-6:
+                raise ValueError(f"flow field {f['meta'].get('member')} has {k} = {r[k]}, the scene {getattr(mine, k)}")
     meta.update(scenario=c["scenario"], member=c["member"], Q_pred=pred["meta"]["Q"], Q_truth=tru["meta"]["Q"],
                 skew_truth=tru["meta"]["skew"], manning_truth=tru["meta"]["manning"])
     return (replace(geom, current=field_current(pred)),
@@ -77,7 +93,7 @@ def run_case(c):
                mean_speed=Vc, runs=[], run_fields=rb.RUN_FIELDS, n_expected=n_mc)
     rec, cached = None, None
     if c["method"] not in ("ILOS", "V1-RH", "RH-CE"):
-        rec, cached = rb.get_plan(c, plan_sc, x0, out_dir, ua, sk=sk)
+        rec, cached = rb.get_plan(c, plan_sc, x0, out_dir, ua, sk=plan_key(c))
     res["plan"] = None if rec is None else {k: v for k, v in rec.items() if k not in rb.BIG_KEYS}
     res["plan_cached"] = cached
     fac = rb.controller_factory(c, plan_sc, x0, rec, ua)

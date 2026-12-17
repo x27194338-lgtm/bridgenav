@@ -52,3 +52,30 @@ def test_calibration_recovers_scale_and_mid_scale_rotation():
     assert m["fit_mid"]["sd_m"] > m["fit_mid"]["sd_g"]                          # the rotation varies along the reach
     assert 0.8 < math.degrees(m["fit_mid"]["sd_m"]) < 3.5 and 80 <= m["fit_mid"]["ell"] <= 400
     assert m["lr"] > 10
+
+
+def test_bed_elevation_uses_absolute_coordinates_in_anuga():
+    """anuga hands quantity functions coordinates relative to the mesh corner: the bed must land where intended."""
+    import anuga
+    from bridgenav.hydro import elevation_function, bed_perturbation
+    r = reach_from_cfg(CFG)
+    xlo, xhi = -400.0, -100.0                       # offset domain, as in run_flow (the corner is not the origin)
+    d = anuga.create_domain_from_regions([(xlo, r.bank_lo), (xhi, r.bank_lo), (xhi, r.bank_hi), (xlo, r.bank_hi)],
+                                         {"a": [0], "b": [1], "c": [2], "e": [3]}, maximum_triangle_area=400.0)
+    bed = dict(sd=0.75, ell_x=150.0, ell_y=60.0, taper=30.0, K=64, seed=11)
+    d.set_quantity("elevation", elevation_function(r, bed, d.geo_reference.get_xllcorner(), d.geo_reference.get_yllcorner()),
+                   location="centroids")
+    c = d.get_centroid_coordinates(absolute=True)
+    want = -r.depth(c[:, 1]) + bed_perturbation(bed, r)(c[:, 0], c[:, 1])
+    assert np.allclose(d.quantities["elevation"].centroid_values, want, atol=1e-9)
+
+
+def test_bed_perturbation_statistics_and_taper():
+    from bridgenav.hydro import bed_perturbation
+    r = reach_from_cfg(CFG)
+    x = np.linspace(0.0, 2000.0, 401)
+    y = np.full_like(x, 0.5 * (r.bank_lo + r.bank_hi))
+    vals = np.concatenate([bed_perturbation(dict(sd=0.75, ell_x=150.0, ell_y=60.0, seed=s), r)(x, y) for s in range(60)])
+    assert 0.6 < np.std(vals) < 0.9
+    edge = bed_perturbation(dict(sd=0.75, ell_x=150.0, ell_y=60.0, seed=1), r)(x, np.full_like(x, r.bank_lo))
+    assert np.allclose(edge, 0.0)

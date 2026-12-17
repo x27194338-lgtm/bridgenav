@@ -1,3 +1,6 @@
+# Local pilot of the mid-scale planner model (2026-12-17), FIRST version of the fit: overlapping lanes, pooled
+# dependent pairs, cross field reduced. Superseded by the corrected models used in the server run (M1);
+# kept as the record of what motivated it. See notes/v2_research_log.md.
 240 pilot runs, 240 paired with V2
 
                                                      fail_v2  fail_mid  clr_v2  clr_mid   p_v2  p_mid

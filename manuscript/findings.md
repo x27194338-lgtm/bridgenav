@@ -308,23 +308,25 @@ Each finding: statement, evidence (numbers and source), status, and what would c
   | LQG | 32 | 51 | 19 |
 
   - History designs fail at the second bridge exclusively; measured-current feedback fails at both.
-- **Why.** The direction error a ship meets is not one rotation of the flow.
-  - A maximum-likelihood fit to the lane-mean cross-flow profiles of the three survey pairs
-    (`calib_rotation_scale.py`) gives: no global part, a 2.0° rotation varying along the reach with a 200 m
-    correlation length (95 % 80–300 m), and a 1.4° local part.
-  - Likelihood ratio against the V2 model (one global rotation): 26.7.
-  - The speed error has no such term.
+- **Why.** The direction error a ship meets is most likely not one rotation of the flow.
+  - Maximum-likelihood fits to the lane-mean cross-flow profiles (`calib_rotation_scale.py`) use
+    non-overlapping lanes and two independent survey pairs at a time.
+  - All three pair choices estimate a rotation of 1.6–2.4° varying along the reach with a 150–200 m correlation
+    length, and little or no global part.
+  - Against one global rotation the bootstrap p values are 0.030, 0.045 and 0.17: moderate evidence.
+  - The first analysis overstated it (likelihood ratio 26.7 with a chi-square p of 2e-6), because its lanes
+    overlapped and it pooled a dependent third pair.
   - The bridges are 210–315 m apart, so the rotation at bridge 2 is only partly correlated with that at
     bridge 1, and hardly with the approach.
-  - The gridded correlations first quoted (0.1–0.4 at 100–200 m) rest on interpolation between transects
-    80 m apart, whose raw residuals are uncorrelated. The lane-mean fit supersedes them.
+  - The gridded correlations first quoted (0.1–0.4 at 100–200 m) rest on interpolation between transects 80 m
+    apart, whose raw residuals are uncorrelated; they are superseded.
   - Drift-history inference carries what was learned before bridge 1 into the gap between the bridges,
     where it is wrong.
   - The measured current is local and sees the change on arrival.
 - **Caveat.** The surveys cover 500 m, and the field is held constant outside them. In the real geometry
   the measured section begins 145 m before bridge 1, which exaggerates the approach-to-opening change. It
   does not explain the failures at bridge 2.
-- **Status: established** (mechanism from the run records and the survey correlations).
+- **Status: established** for where the failures occur (run records). The explanation, a rotation that varies along the reach, is supported by the pilot and moderately by the survey fits; M1 and M2 test it.
 - **Consequence:** a between-bridge (mid-scale) term in the error model, calibrated on the surveys, is the
   next methodological step.
 - **Local pilot of that term**: the 8 real-error configurations where V2 designs failed, 240 runs paired by

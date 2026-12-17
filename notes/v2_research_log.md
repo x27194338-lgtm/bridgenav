@@ -598,3 +598,34 @@ Organised in manuscript/ (README, paper.md, findings.md F1-F13, literature.md, e
 
   Aggregator: `experiments/v2/aggregate_followup.py`. Local smoke tests of M1 and M2 pass (12 cases); the
   hydro smoke is in progress.
+
+## 2026-12-17 (cont.) — code review before the follow-up server run: fixes and a correction
+- **Four reported issues, all real and fixed:**
+  - completeness counted lines: now case by case, including run counts and flow fields;
+  - a failed flow did not stop the pipeline: it now does, with atomic writes;
+  - observed/expected ratios used a 1e-9 floor: now only runs with predictions, with no-plan cases separate;
+  - hydro members reused the same draws in every scenario: each scenario now draws its own.
+
+  The same dependence affects M1: 192 configurations come from 3 surveys, so p values are descriptive and
+  claims need the same direction in all three survey pairs.
+- **Independent review (subagent; verified before acting):**
+  - The direction-error fit assumed independent local parts, but the lanes overlapped.
+  - The pooled fit used three survey pairs, of which one is the sum of the other two.
+  - **Correction:** the St. Louis evidence for the mid-scale term is moderate (bootstrap p 0.030 / 0.045 / 0.17
+    over the three independent pair choices; estimates 1.6–2.4° at 150–200 m), not "LR 26.7, p 2e-6". The
+    earlier number is in commit 6240a5d's message and is superseded.
+  - The straight-channel ensemble produced at most 0.3° of direction error, below the planner floor. The
+    members now also get a changed river bed (random shoals and scour, sd 1.0 m; 0.75 m gave a 1.3° rotation over
+    about 125 m in a local mini-ensemble, below the St. Louis size), the physical source of
+    survey-to-survey direction errors.
+  - The along and cross components of the hydro model get their own lengths. The report flags scenarios
+    where the floor dominates.
+  - M1 shares V2's plan cache. Hydro plans are shared across members, and each hydro case checks its
+    geometry against the flow field's.
+  - The upbound inflow margin now follows the flow direction.
+  - Small p values print correctly.
+- **Model budgets.** M1 and M2 keep V2's short-range field and only restructure the rotation:
+  - M2: 2.3° varying over 200 m instead of V2's global 2.3°;
+  - M1: leave-one-out fits, e.g. truth 2016: 1.17° global + 2.38° mid-scale against V2's 3.08° global.
+- **Caveat on the pilot:** it used the first version of the fit (overlapping lanes, field reduced). The
+  server run uses the corrected models.

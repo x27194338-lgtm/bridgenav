@@ -103,7 +103,9 @@ Two follow-ups from `notes/v2_info_results_analysis.md` (section 6), with the an
   on the forecast solution and sailed in each of 12 ensemble members (discharge, inflow distribution,
   roughness).
 
-New dependency: `anuga` and its requirements (pinned in `requirements.txt`), so re-run the setup first.
+New dependency: `anuga` and its requirements (pinned in `requirements.txt`), so re-run the setup first. Their prebuilt
+Linux wheels need glibc 2.28 or newer (Ubuntu 20.04+, RHEL 8+). On older systems pip compiles meshpy and netCDF4,
+which needs a C++ compiler and the netCDF library. `setup_env.sh` stops with an error if that fails.
 
 ```bash
 cd ../bridgenav-v2 && git pull

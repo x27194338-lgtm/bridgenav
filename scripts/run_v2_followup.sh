@@ -10,8 +10,10 @@
 #   hydro_fields   H0: shallow-water (ANUGA) flow ensembles of the two-bridge reach (see hydro step notes)
 #   hydro_nav      H1: navigation in the physical flows, planner on the forecast solution
 #   followup_aggregate  completeness check + report results/v2/followup_summary/followup_report.md
-# PAIRING: M1 shares rcp_semireal's configurations and seeds; M2 shares rcp_bench's plan cache and seeds (the V2
-# planner's plans are reused; the mid-scale planner gets new plans). Every comparison with V2 is run by run.
+# PAIRING: M1 shares rcp_semireal's configurations, seeds and plan cache (V1 plans reused); M2 shares rcp_bench's
+# plan cache and seeds (the V2 planner's plans are reused; the mid-scale planner gets new plans). Every comparison
+# with V2 is run by run; the report lists the share of reused plans. A failed flow solution stops the script
+# before navigation; the report checks completeness case by case and exits 1 if anything is missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC1091
@@ -58,7 +60,8 @@ for s in $STEPS; do
   echo "=== $s  $(date)"
   case $s in
     calib_rot)     calib 2>&1 | tee -a results/v2/logs/calib_rot.log ;;
-    semireal_mid)  python $SR --config $C/rcp_semireal_mid.yaml --out results/v2/rcp_semireal_mid --workers "$W" \
+    semireal_mid)  link_plans rcp_semireal_mid rcp_semireal
+                   python $SR --config $C/rcp_semireal_mid.yaml --out results/v2/rcp_semireal_mid --workers "$W" \
                      2>&1 | tee -a results/v2/logs/rcp_semireal_mid.log ;;
     mid_synth)     link_plans rcp_mid_synth rcp_bench
                    python $B --config $C/rcp_mid_synth.yaml --out results/v2/rcp_mid_synth --workers "$W" \

@@ -148,15 +148,30 @@ Interpretation rules, fixed in advance:
 Why: the real-error test went against the information designs (F14), and the main benchmark draws its truth from
 the planner's own error model. Both are answered on the server by `scripts/run_v2_followup.sh` (README_V2.md).
 
-**Calibration (done, local, deterministic).** The St. Louis direction error is not one rotation of the flow. A
-maximum-likelihood fit of global + mid-scale + local parts to the lane-mean cross-flow profiles
-(`experiments/v2/calib_rotation_scale.py`) gives:
-- no global part and a 2.0° rotation varying along the reach, correlation length 200 m (95 % 80–300 m);
-- likelihood ratio against the V2 model 26.7 (approximate p 2e-6);
-- the speed error has no such term (p = 0.28).
+**Calibration (done, local, deterministic; corrected after the code review).** Is the St. Louis direction error
+one rotation of the flow? Method (`experiments/v2/calib_rotation_scale.py`):
+- maximum-likelihood fit of global + mid-scale + local parts to the lane-mean cross-flow profiles;
+- three lanes 40 m apart, more than the residual's cross-channel correlation, so their local parts are nearly
+  independent;
+- fits on two survey pairs at a time, because the third pair is the sum of the other two;
+- likelihood ratio referred to a parametric bootstrap under a null that puts all non-global structure into a
+  short-range field (generous to the null).
+
+| pairs | mid-scale | global | bootstrap p |
+|---|---|---|---|
+| 2016→2020 + 2020→2024 | 2.41° at 200 m | 0° | 0.045 |
+| 2016→2024 + 2020→2024 | 1.83° at 150 m | 0.9° | 0.030 |
+| 2016→2020 + 2016→2024 | 1.61° at 200 m | 0° | 0.17 |
+
+- The point estimates agree: a rotation of about 2° varying over 150–200 m, with little global part. The
+  evidence against one global rotation is moderate, not overwhelming.
+- The first version overlapped the lanes and pooled the dependent third pair. It reported a likelihood ratio
+  of 26.7 with a chi-square p of 2e-6. Both were wrong (code review, 2026-12-17).
+- The speed error shows no mid-scale term.
 
 The planner's model gains the term `sd_dir_mid_deg` / `ell_dir` (stochlin.CurrentErrorModel; truth sampler
-uncertainty.PerturbedCurrent). The cross-channel short-range field gives up the variance the new term carries.
+uncertainty.PerturbedCurrent). In M1 and M2 the short-range field is V2's: only the structure of the rotation
+along the reach changes, with about the same error budget.
 
 **Local pilot (done; 8 real-error configurations, 240 runs paired with V2):**
 
@@ -171,11 +186,45 @@ The configurations were selected for their V2 failures, so the full set decides.
 | id | experiment | cases | comparisons (unit) | expected |
 |---|---|---|---|---|
 | M1 | real errors, 192 configurations, 7 navigators with the mid-scale model | 1,344 x 10 | per navigator mid vs V2 model (configuration sign test); ranking under mid: RCP vs LQG, HFB, CC-LQG, POL; FUS-RCP and HIST-RCP vs RCP | HIST-RCP and FUS-RCP improve; RCP no worse; obs/exp closer to 1 |
-| M2 | synthetic GMS D3, truths dir_mid / dir_mid@mid / nominal@mid, 5 navigators | 180 x 25 | per navigator, runs paired by seed (McNemar): dir_mid@mid vs dir_mid (right model), nominal@mid vs nominal (cost if V2 was right) | history designs fail under dir_mid with the V2 model and recover with the mid model; small cost under nominal |
-| H0 | shallow-water flows (ANUGA) of a two-bridge reach: 3 scenarios (section-mean current downbound 0.40 / 0.50 U, upbound 0.30 U; about 1.55 times that in the spans) x (forecast + 12 members: discharge N(1, 0.1), inflow skew N(0, 0.25), Manning U(0.025, 0.035)) | 39 flows | fitted error structure per ensemble (global / mid-scale / local direction, LR test) | a mid-scale direction term in physical flows too |
+| M2 | synthetic GMS D3, truths dir_mid / dir_mid@mid / nominal@mid (2.3° rotation varying over 200 m instead of V2's global 2.3°; field and scale unchanged), 5 navigators | 180 x 25 | per navigator, runs paired by seed (McNemar): dir_mid@mid vs dir_mid (right model), nominal@mid vs nominal (cost if V2 was right) | history designs fail under dir_mid with the V2 model and recover with the mid model; small cost under nominal |
+| H0 | shallow-water flows (ANUGA) of a two-bridge reach: 3 scenarios (section-mean current downbound 0.40 / 0.50 U, upbound 0.30 U; about 1.55 times that in the spans) x (forecast + 12 members: discharge N(1, 0.1), inflow skew N(0, 0.25), Manning U(0.025, 0.035), and a changed river bed: random shoals and scour, sd 1.0 m, 150 m along / 60 m across, as between bathymetric surveys) | 39 flows | fitted error structure per ensemble (global / mid-scale / local direction) | descriptive: a mid-scale term is claimed only if its length exceeds 3 x the local cross length; the planner models are calibrated in any case |
 | H1 | navigation in the members' flows, plan on the forecast; planner model calibrated on the other members | 432 (x 10; RH-CE x 4) | member-level sign tests: RCP vs V1, LQG, HFB, POL, CC-LQG, RH-CE; FUS-RCP, HIST-RCP vs RCP; X@mid vs X@v2 | RCP's lead holds without a model-drawn truth; obs/exp reported |
 
 Rules as in D:
 - a claim is supported only if its comparison holds;
 - every comparison is reported, whatever its outcome;
 - members (H) and configurations (M1) are the statistical units, because their runs share one flow.
+
+**Amendment (2026-12-17, after a code review and before any follow-up result):**
+1. *Completeness* is checked case by case: every expected case id must have a successful record with its
+   run count (`check_complete.py --set followup`). The flow fields and their calibration are checked too.
+   The report stops (exit 1) if anything is missing, and a failed flow solution stops the pipeline before
+   navigation.
+2. *Observed / predicted failures* use only runs whose navigator has a model prediction. Navigators that
+   could not plan are counted separately, and a ratio without predicted failures is reported as "–".
+3. *Units of analysis.*
+   - M1: the 192 configurations come from three surveys (a reversed pair negates the error field), so they
+     are not independent. A real-error claim is **supported** only if two conditions hold:
+     - the configuration-level sign test gives p < 0.05;
+     - the effect has the same direction in each of the three survey pairs.
+
+     The configuration-level p value is descriptive.
+   - H: every scenario draws its own ensemble members (seed from the ensemble seed and the scenario name), so
+     the 36 members are independent. A claim is **supported** if the pooled member-level sign test gives
+     p < 0.05 and the effect has the same direction in each scenario. Per-scenario tests (12 members) are
+     reported alongside.
+   - M2: runs have independent seeds and are paired by current and seed (exact McNemar), as planned.
+4. *Upbound flows* get the same inflow development length as downbound ones: the flow domain's upstream
+   margin follows the flow direction.
+5. *From the independent review (same day, before any follow-up result):*
+   - The direction-error fit now uses non-overlapping lanes and stations. The St. Louis test uses independent
+     survey pairs and a bootstrap null (see "Calibration" above).
+   - The straight-channel ensemble produced almost no direction error (at most 0.3°). That was below the
+     planner's floor (0.02 m/s, about 1° at these speeds), so H mainly tested discharge error. The members
+     therefore also get a changed river bed, the physical source of survey-to-survey direction errors.
+   - The hydro planner models give the along and cross components their own correlation lengths; the cross
+     error no longer borrows the along error's 750 m. The report flags a scenario whose fitted direction error
+     is below the floor, which would make the @v2 arms uninformative.
+   - M1 shares rcp_semireal's plan cache, and the report lists the share of reused plans. Hydro plans are
+     shared across members (one V1 plan per scenario). Every hydro case checks its geometry against the
+     flow field's.

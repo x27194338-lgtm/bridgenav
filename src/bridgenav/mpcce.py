@@ -28,14 +28,16 @@ from .trackers import CurrentSensor
 class CorrectedCurrent(CaCurrent):
     """V(p) = V_pred(p) (1 + e_s) + e_d R90 V_pred(p) + sum_j k(p, p_j) A_j  (posterior mean)."""
 
-    def __init__(self, base, es, ed, centers, A, ell_s, ell_n, mid=None):
+    def __init__(self, base, es, ed, centers, A, ell_s, ell_n, mid=None, cross=None):
         """mid: optional (x_j, w_j, ell_dir): posterior mean of the mid-scale direction error,
-        ed_mid(x) = sum_j w_j exp(-(x - x_j)^2 / 2 ell_dir^2), added to the global angle ed."""
+        ed_mid(x) = sum_j w_j exp(-(x - x_j)^2 / 2 ell_dir^2), added to the global angle ed.
+        cross: optional (ell_s, ell_n) of the cross (y) component's field when it differs from the along one."""
         self.base = base
         self.es, self.ed = float(es), float(ed)
         self.cen = np.asarray(centers, float).reshape(-1, 2)
         self.A = np.asarray(A, float).reshape(-1, 2)
         self.ls, self.ln = float(ell_s), float(ell_n)
+        self.cross = None if cross is None else (float(cross[0]), float(cross[1]))
         self.mid = None
         if mid is not None and len(mid[0]):
             self.mid = (np.asarray(mid[0], float), np.asarray(mid[1], float), float(mid[2]))
@@ -54,8 +56,10 @@ class CorrectedCurrent(CaCurrent):
         oy = vy * (1.0 + self.es) + ed * vx
         for (cx, cy), (ax, ay) in zip(self.cen, self.A):
             w = M.exp(-0.5 * ((x - cx) / self.ls) ** 2 - 0.5 * ((y - cy) / self.ln) ** 2)
+            wy = w if self.cross is None else M.exp(-0.5 * ((x - cx) / self.cross[0]) ** 2
+                                                    - 0.5 * ((y - cy) / self.cross[1]) ** 2)
             ox = ox + ax * w
-            oy = oy + ay * w
+            oy = oy + ay * wy
         return ox, oy
 
 
@@ -91,6 +95,13 @@ class CurrentEstimator:
         a[2] += e[0]
         a[3] += e[1]
         a[4] += 1
+
+    def _cross_lengths(self):
+        """Lengths of the cross component's field, or None when they are those of the along component."""
+        em = self.err
+        if em.kind == "se" and (getattr(em, "ell_s_n", None) is not None or getattr(em, "ell_n_n", None) is not None):
+            return (em.ell_s_n or em.ell_s, em.ell_n_n or em.ell_n)
+        return None
 
     def _lengths(self):
         em = self.err
@@ -150,7 +161,8 @@ class RecedingHorizonCE(RecedingHorizon):
 
     def _replan(self, st, s_now, n_now):
         es, ed, cen, A, mid = self.est.posterior()
-        cur = CorrectedCurrent(self.base.current, es, ed, cen, A, *self.est._lengths()[2:], mid=mid)
+        cur = CorrectedCurrent(self.base.current, es, ed, cen, A, *self.est._lengths()[2:], mid=mid,
+                               cross=self.est._cross_lengths())
         self.plan_sc = replace(self.base, current=cur)
         self.estimates.append(dict(s=float(s_now), es=float(es), ed_deg=float(math.degrees(ed)), n_obs=len(self.est.obs)))
         super()._replan(st, s_now, n_now)

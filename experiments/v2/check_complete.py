@@ -43,7 +43,25 @@ INFO_EXPERIMENTS = {     # additions after the V2 analysis (scripts/run_v2_info.
     "rcp_reserve": "rcp_reserve.yaml",
     "rcp_info_semireal": "rcp_info_semireal.yaml",
 }
+FOLLOWUP_EXPERIMENTS = {  # follow-ups after the additions (scripts/run_v2_followup.sh; checked with --set followup)
+    "rcp_semireal_mid": "rcp_semireal_mid.yaml",
+    "rcp_mid_synth": "rcp_mid_synth.yaml",
+    "rcp_hydro": "rcp_hydro.yaml",
+}
 SMOKE_SET = {"n_mc": 1, "iters": 3}          # overrides used by scripts/smoke_v2.sh
+# extra smoke overrides of single experiments (as passed by the smoke of scripts/run_v2_followup.sh)
+SMOKE_EXTRA = {"rcp_hydro": {"n_mc_rh": 1, "scenario": "down_040", "member": "m00"}}
+
+
+def method_of(c):
+    return c.get("method") or (c.get("nav") or {}).get("method")
+
+
+def expected_runs(c):
+    """Runs a complete case holds: n_mc, or n_mc_rh for the re-planning navigators where a config sets it."""
+    if method_of(c) in ("RH-CE", "V1-RH") and c.get("n_mc_rh") is not None:
+        return int(c["n_mc_rh"])
+    return int(c.get("n_mc", 0))
 
 
 def expected_cases(cfg_path, cover=False, overrides=None):
@@ -89,7 +107,7 @@ def check(root, name, cfg, cover=False, overrides=None):
             out["complete"] += 1
             continue
         n = len(res.get("runs") or [])
-        if n != int(c.get("n_mc", 0)):
+        if n != expected_runs(c):
             out["short"].append(dict(case=c, runs=n))
             continue
         out["complete"] += 1
@@ -104,17 +122,20 @@ def check_all(root, smoke=False, only=None, verbose=True, experiments=None):
             continue
         p = CONFIG_DIR / cfg
         if not p.exists():
-            continue
-        r = check(root, name, p, cover=smoke, overrides=SMOKE_SET if smoke else None)
+            raise FileNotFoundError(p)              # a configured experiment without its config is an error
+        r = check(root, name, p, cover=smoke, overrides=dict(SMOKE_SET, **SMOKE_EXTRA.get(name, {})) if smoke else None)
         rep.append(r)
         if verbose:
             print(f"{name:16s} expected {r['expected']:4d}  complete {r['complete']:4d} (no plan {r['no_plan']})  "
                   f"missing {len(r['missing'])}  failed {len(r['failed'])}  short {len(r['short'])}  "
                   f"{'OK' if r['ok'] else 'INCOMPLETE'}")
+            keys = ('method', 'nav', 'vessel', 'D_L', 'Uc_U', 'survey', 'prior', 'truth', 'scenario', 'member', 'seed_base')
             for f in r["failed"][:5]:
-                print("    failed:", json.dumps({k: f['case'].get(k) for k in ('method', 'vessel', 'D_L', 'Uc_U', 'survey', 'prior', 'truth')}, default=str), f["error"])
+                print("    failed:", json.dumps({k: f['case'].get(k) for k in keys if k in f['case']}, default=str), f["error"])
             for m in r["missing"][:3]:
-                print("    missing:", json.dumps({k: m.get(k) for k in ('method', 'vessel', 'D_L', 'Uc_U', 'survey', 'prior', 'seed_base')}, default=str))
+                print("    missing:", json.dumps({k: m.get(k) for k in keys if k in m}, default=str))
+            for s in r["short"][:3]:
+                print("    short:", json.dumps({k: s['case'].get(k) for k in keys if k in s['case']}, default=str), "runs", s["runs"])
     return rep
 
 
@@ -123,9 +144,11 @@ def main():
     ap.add_argument("--root", default="results/v2")
     ap.add_argument("--smoke", action="store_true", help="expect the smoke subset (--cover, n_mc=1, iters=3)")
     ap.add_argument("--only", nargs="*", default=None)
-    ap.add_argument("--set", default="v2", choices=("v2", "info"), help="v2: the V2 suite; info: the additions")
+    ap.add_argument("--set", default="v2", choices=("v2", "info", "followup"),
+                    help="v2: the V2 suite; info: the additions; followup: the follow-ups (run_v2_followup.sh)")
     a = ap.parse_args()
-    rep = check_all(a.root, a.smoke, a.only, experiments=INFO_EXPERIMENTS if a.set == "info" else EXPERIMENTS)
+    exps = {"v2": EXPERIMENTS, "info": INFO_EXPERIMENTS, "followup": FOLLOWUP_EXPERIMENTS}[a.set]
+    rep = check_all(a.root, a.smoke, a.only, experiments=exps)
     ok = bool(rep) and all(r["ok"] for r in rep)
     print("COMPLETE" if ok else "INCOMPLETE: re-run scripts/run_v2.sh (it resumes and retries failed cases)")
     sys.exit(0 if ok else 1)

@@ -61,6 +61,8 @@ class CurrentErrorModel:
     ell_n: float = 40.0
     sd_dir_mid_deg: float = 0.0
     ell_dir: float = 200.0
+    ell_s_n: float | None = None       # kind "se": lengths of the CROSS component's field (default: ell_s, ell_n)
+    ell_n_n: float | None = None
 
     def field_corr(self, d):
         if self.kind == "fourier":
@@ -82,16 +84,20 @@ class CurrentErrorModel:
             C[0::2, 0::2] = R
             C[1::2, 1::2] = R
         else:
-            k = np.exp(-0.5 * ((S[:, None] - S[None, :]) / self.ell_s) ** 2
-                       - 0.5 * ((Nn[:, None] - Nn[None, :]) / self.ell_n) ** 2)
+            dS, dN = S[:, None] - S[None, :], Nn[:, None] - Nn[None, :]
+            k = np.exp(-0.5 * (dS / self.ell_s) ** 2 - 0.5 * (dN / self.ell_n) ** 2)
+            if self.ell_s_n is None and self.ell_n_n is None:
+                kn = k
+            else:
+                kn = np.exp(-0.5 * (dS / (self.ell_s_n or self.ell_s)) ** 2 - 0.5 * (dN / (self.ell_n_n or self.ell_n)) ** 2)
             c, s = np.cos(theta), np.sin(theta)
             # earth = R(theta) [t, n]: t-dir (c, s), n-dir (-s, c)
             T = np.stack([c, s], 1)
             Nv = np.stack([-s, c], 1)
             for a in range(2):
                 for b in range(2):
-                    C[a::2, b::2] = k * (self.sd_t ** 2 * np.outer(T[:, a], T[:, b])
-                                         + self.sd_n ** 2 * np.outer(Nv[:, a], Nv[:, b]))
+                    C[a::2, b::2] = (k * self.sd_t ** 2 * np.outer(T[:, a], T[:, b])
+                                     + kn * self.sd_n ** 2 * np.outer(Nv[:, a], Nv[:, b]))
         v = Vnom.reshape(-1)
         rv = np.stack([-Vnom[:, 1], Vnom[:, 0]], 1).reshape(-1)
         C += self.sd_scale ** 2 * np.outer(v, v) + math.radians(self.sd_dir_deg) ** 2 * np.outer(rv, rv)

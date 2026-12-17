@@ -98,8 +98,11 @@ class Reach:
                 out.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
         return out
 
-    def x_range(self):
-        return -self.margin_up, self.total + self.margin_down
+    def x_range(self, direction: int = 1):
+        """Flow domain along x: margin_up on the side the river comes from, margin_down on the other."""
+        if direction > 0:
+            return -self.margin_up, self.total + self.margin_down
+        return -self.margin_down, self.total + self.margin_up
 
 
 
@@ -119,15 +122,22 @@ def reach_from_cfg(cfg: dict, L: float = 105.0, B: float = 9.5) -> Reach:
 
 
 # ----------------------------------------------------------------------------- planner error model from an ensemble
-LANES = (-30.0, 0.0, 30.0, 60.0, 90.0)
+LANES = (-15.0, 30.0, 75.0)       # lane centres across the passage corridor (m); +-12.5 m: 20 m gaps between lanes
 
 
-def residual_stats(reach: Reach, pred, member, lanes=LANES, half=20.0, dx=25.0, edge=15.0):
+def residual_stats(reach: Reach, pred, member, lanes=LANES, half=12.5, dx=50.0, win=10.0, edge=15.0):
     """Error of one ensemble member against the forecast solution inside the passage corridor (x in [0, total],
-    y at least `edge` from the banks). Returns the discharge-scale ratio a, the lane-mean direction-error profiles
-    (stations every dx, lanes +-half) after removing the scale, and the remaining field (along and cross, the
-    cross part without its laterally coherent mean), relative to the mean speed of the forecast."""
+    y at least `edge` from the banks), relative to the forecast's mean speed Vc.
+
+    a: discharge-scale ratio (mean along-channel speed of the member over that of the forecast).
+    s, A: lane-mean direction-error profiles after removing the scale: stations every dx with windows +-win and
+    lanes +-half that neither overlap nor touch (the local parts of different stations and lanes should be
+    nearly independent for bridgenav.errfit).
+    rel_t: along-channel residual; rel_n: cross residual without its laterally coherent part (the part the
+    direction terms carry); rel_n_all: cross residual with only its global mean removed (the V2 view).
+    efold_*: e-folding lengths along x (s) and across (n) of each component (t: along, n: cross, nall)."""
     xg, yg = pred["xg"], pred["yg"]
+    hx, hy = float(xg[1] - xg[0]), float(yg[1] - yg[0])
     mx = (xg >= 0.0) & (xg <= reach.total)
     my = (yg >= reach.bank_lo + edge) & (yg <= reach.bank_hi - edge)
     x, y = xg[mx], yg[my]
@@ -137,21 +147,27 @@ def residual_stats(reach: Reach, pred, member, lanes=LANES, half=20.0, dx=25.0, 
     a = float(np.mean(U1) / np.mean(U0))
     RU, RV = U1 - a * U0, V1 - a * V0
     sp = np.maximum(np.abs(a * U0), 0.05)
-    st = np.arange(x[0] + 0.5 * dx, x[-1], dx)
+    st = np.arange(x[0] + win, x[-1] - win + 1e-9, dx)
     A = np.full((len(st), len(lanes)), np.nan)
     for i, s in enumerate(st):
-        ix = np.abs(x - s) <= 0.5 * dx
+        ix = np.abs(x - s) < win
         for j, yl in enumerate(lanes):
             iy = np.abs(y - yl) <= half
             A[i, j] = float(np.mean(RV[np.ix_(ix, iy)]) / np.mean(sp[np.ix_(ix, iy)]))
     RVl = RV - RV.mean(axis=1, keepdims=True)          # without the laterally coherent part
+    RVa = RV - RV.mean()
     return dict(a=a, Vc=Vc, s=st, A=A, rel_t=float(np.std(RU) / Vc), rel_n=float(np.std(RVl) / Vc),
-                rel_n_all=float(np.std(RV) / Vc), efold_s=_efold(RU, 0, xg[1] - xg[0]), efold_n=_efold(RVl, 1, yg[1] - yg[0]))
+                rel_n_all=float(np.std(RV) / Vc),
+                efold_s_t=_efold(RU, 0, hx), efold_n_t=_efold(RU, 1, hy),
+                efold_s_n=_efold(RVl, 0, hx), efold_n_n=_efold(RVl, 1, hy),
+                efold_s_nall=_efold(RVa, 0, hx), efold_n_nall=_efold(RVa, 1, hy))
 
 
 def _efold(R, axis, h):
     R = R - R.mean()
     var = np.mean(R ** 2)
+    if var <= 0.0:
+        return float(h)
     n = R.shape[axis]
     for k in range(1, n - 1):
         a, b = (R[:-k], R[k:]) if axis == 0 else (R[:, :-k], R[:, k:])
@@ -162,23 +178,63 @@ def _efold(R, axis, h):
 
 def planner_models(stats):
     """Planner error models (run_rcp_bench `unc` dicts, amplitudes relative to the mean speed) from the residual
-    statistics of a set of members: "mid" (global + mid-scale direction error) and "v2" (one global rotation)."""
+    statistics of a set of members.
+
+    "mid": global + mid-scale direction error (bridgenav.errfit) and the cross field without its laterally coherent
+    part; "v2": one global rotation and the cross field with only its global mean removed (V2's view). Both have
+    about the same error budget. Along and cross components have their own correlation lengths (ell, ell_n for
+    the along component; ell_cross, ell_cross_n for the cross component)."""
     from .errfit import fit
+    rms = lambda key: float(math.sqrt(np.mean([s[key] ** 2 for s in stats])))        # noqa: E731
+    length = lambda key: round(float(np.mean([s[key] for s in stats]) / math.sqrt(2.0)), 1)   # noqa: E731
     sd_scale = float(math.sqrt(np.mean([(s["a"] - 1.0) ** 2 for s in stats])))
     data = [(s["s"], s["A"]) for s in stats]
     fm, f0 = fit(data, mid=True), fit(data, mid=False)
-    rel_t = float(math.sqrt(np.mean([s["rel_t"] ** 2 for s in stats])))
-    rel_n = float(math.sqrt(np.mean([s["rel_n"] ** 2 for s in stats])))          # without the laterally coherent part
-    rel_n_all = float(math.sqrt(np.mean([s["rel_n_all"] ** 2 for s in stats])))  # V2 style: only the global mean removed
-    ell_s = float(np.mean([s["efold_s"] for s in stats]) / math.sqrt(2.0))
-    ell_n = float(np.mean([s["efold_n"] for s in stats]) / math.sqrt(2.0))
-    base = dict(rel=True, sd_scale=round(sd_scale, 4), sd_field=round(rel_t, 4), ell=round(ell_s, 1), ell_n=round(ell_n, 1),
-                sd_min=0.02, spectrum="se", K=64)
+    base = dict(rel=True, sd_scale=round(sd_scale, 4), sd_field=round(rms("rel_t"), 4), ell=length("efold_s_t"),
+                ell_n=length("efold_n_t"), sd_min=0.02, spectrum="se", K=64)
     mid = dict(base, sd_dir_deg=round(math.degrees(fm["sd_g"]), 2), sd_dir_mid_deg=round(math.degrees(fm["sd_m"]), 2),
-               ell_dir=float(fm["ell"]), sd_field_n=round(max(rel_n, fm["sd_e"]), 4))
-    v2 = dict(base, sd_dir_deg=round(math.degrees(f0["sd_g"]), 2), sd_field_n=round(rel_n_all, 4))
+               ell_dir=float(fm["ell"]), sd_field_n=round(rms("rel_n"), 4), ell_cross=length("efold_s_n"),
+               ell_cross_n=length("efold_n_n"))
+    v2 = dict(base, sd_dir_deg=round(math.degrees(f0["sd_g"]), 2), sd_field_n=round(rms("rel_n_all"), 4),
+              ell_cross=length("efold_s_nall"), ell_cross_n=length("efold_n_nall"))
     lr = 2.0 * (f0["nll"] - fm["nll"])
-    return dict(mid=mid, v2=v2, fit_mid=fm, fit_v2=f0, lr=float(lr))
+    diag = dict(ell_dir_over_local=float(fm["ell"] / max(length("efold_s_n"), 1e-9)),
+                dir_total_deg=float(math.degrees(math.hypot(fm["sd_g"], fm["sd_m"]))),
+                floor_deg=None)                         # filled in by the caller, which knows the mean speed
+    return dict(mid=mid, v2=v2, fit_mid=fm, fit_v2=f0, lr=float(lr), diag=diag)
+
+
+def bed_perturbation(bed: dict, reach: Reach):
+    """dz(x, y) (m, absolute coordinates): a change of the river bed between the forecast's bathymetry and the
+    true one, as left by migrating bars, dunes and scour between surveys. Squared-exponential random field (K
+    random Fourier features) with standard deviation bed["sd"] and lengths bed["ell_x"], bed["ell_y"],
+    tapered to zero within bed["taper"] of the banks; bed["seed"] fixes the realisation."""
+    rng = np.random.default_rng(int(bed["seed"]))
+    K = int(bed.get("K", 64))
+    kx = rng.normal(0.0, 1.0 / float(bed["ell_x"]), K)
+    ky = rng.normal(0.0, 1.0 / float(bed["ell_y"]), K)
+    ph = rng.uniform(0.0, 2.0 * math.pi, K)
+    amp = rng.normal(0.0, 1.0, K) * math.sqrt(2.0 / K) * float(bed["sd"])
+    taper = float(bed.get("taper", 30.0))
+
+    def dz(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        f = (amp * np.cos(np.multiply.outer(x, kx) + np.multiply.outer(y, ky) + ph)).sum(axis=-1)
+        d = np.minimum(y - reach.bank_lo, reach.bank_hi - y)
+        return f * np.clip(d / taper, 0.0, 1.0)
+    return dz
+
+
+def elevation_function(reach: Reach, bed: dict | None, xll: float, yll: float):
+    """Bed elevation as anuga's quantity functions need it: their (x, y) are RELATIVE to the mesh's lower-left
+    corner (xll, yll); the reach's section and the bed change are defined in absolute coordinates."""
+    dz = bed_perturbation(bed, reach) if bed else None
+
+    def elevation(x, y):
+        xa, ya = np.asarray(x, float) + xll, np.asarray(y, float) + yll
+        z = -reach.depth(ya)
+        return z + dz(xa, ya) if dz is not None else z
+    return elevation
 
 
 def discharge_for(reach: Reach, mean_speed: float) -> float:
@@ -189,8 +245,9 @@ def discharge_for(reach: Reach, mean_speed: float) -> float:
 def run_flow(reach: Reach, Q: float, manning: float = 0.03, skew: float = 0.0, direction: int = 1,
              t_spin: float = 1500.0, t_avg: float = 600.0, yieldstep: float = 10.0, area_max: float = 40.0,
              area_fine: float = 5.0, grid_h: float = 5.0, n_inlets: int = 9, name: str = "flow", datadir: str | None = None,
-             verbose: bool = False):
-    """Steady (time-averaged) depth-averaged velocity of the reach on the scene grid.
+             bed: dict | None = None, verbose: bool = False):
+    """Steady (time-averaged) depth-averaged velocity of the reach on the scene grid. bed: optional change of the
+    river bed (bed_perturbation) relative to the reach's parabolic section.
 
     Returns dict(xg, yg, VX, VY (len(xg), len(yg); m/s, scene frame), H (depth), VX_last, VY_last (last
     snapshot), meta). Mesh: maximum triangle area area_max, area_fine within 60 m upstream and 200 m downstream of
@@ -198,7 +255,7 @@ def run_flow(reach: Reach, Q: float, manning: float = 0.03, skew: float = 0.0, d
     import anuga
 
     t0 = time.time()
-    xlo, xhi = reach.x_range()
+    xlo, xhi = reach.x_range(direction)
     ylo, yhi = reach.bank_lo, reach.bank_hi
     up_x = xlo if direction > 0 else xhi
     bounding = [(xlo, ylo), (xhi, ylo), (xhi, yhi), (xlo, yhi)]
@@ -222,18 +279,15 @@ def run_flow(reach: Reach, Q: float, manning: float = 0.03, skew: float = 0.0, d
 
     # anuga passes coordinates RELATIVE to the mesh's lower-left corner to quantity functions and stores the
     # centroids that way: shift by the geo-reference (inlet regions and holes are given in absolute coordinates)
-    yll = float(domain.geo_reference.get_yllcorner())
-
-    def elevation(x, y):
-        return -reach.depth(np.asarray(y) + yll)
-
+    elevation = elevation_function(reach, bed, float(domain.geo_reference.get_xllcorner()),
+                                   float(domain.geo_reference.get_yllcorner()))
     domain.set_quantity("elevation", elevation, location="centroids")
     domain.set_quantity("friction", float(manning), location="centroids")
     domain.set_quantity("stage", 0.0, location="centroids")
     U0 = Q / reach.area()
 
     def xmom(x, y):
-        return direction * U0 * reach.depth(np.asarray(y) + yll)
+        return direction * U0 * np.maximum(-elevation(x, y), 0.5)
 
     domain.set_quantity("xmomentum", xmom, location="centroids")
     domain.set_quantity("ymomentum", 0.0, location="centroids")
@@ -283,6 +337,7 @@ def run_flow(reach: Reach, Q: float, manning: float = 0.03, skew: float = 0.0, d
     VX, VY, H = _to_grid(cx, cy, [su / n_avg, sv / n_avg, sh / n_avg], G, (len(xg), len(yg)))
     VXl, VYl = _to_grid(cx, cy, [u_last, v_last], G, (len(xg), len(yg)))
     meta = dict(reach=asdict(reach), Q=float(Q), manning=float(manning), skew=float(skew), direction=int(direction),
+                bed=({k: (float(v) if isinstance(v, (int, float)) else v) for k, v in bed.items()} if bed else None),
                 t_spin=t_spin, t_avg=t_avg, n_avg=n_avg, n_triangles=int(len(cx)), area_max=area_max,
                 area_fine=area_fine, mean_speed=float(Q / reach.area()), cpu=float(time.time() - t0))
     return dict(xg=xg, yg=yg, VX=VX, VY=VY, H=H, VX_last=VXl, VY_last=VYl, meta=meta)
@@ -305,8 +360,21 @@ def _to_grid(cx, cy, values, G, shape):
 
 
 def save_field(path, res):
-    np.savez_compressed(path, xg=res["xg"], yg=res["yg"], VX=res["VX"], VY=res["VY"], H=res["H"],
-                        VX_last=res["VX_last"], VY_last=res["VY_last"], meta=np.array(repr(res["meta"])))
+    """Atomic write (a temporary file in the same folder, then a rename): an interrupted run never leaves a
+    truncated field that a resumed run would take as done."""
+    import os
+    import tempfile
+    from pathlib import Path
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(suffix=".npz", dir=str(path.parent))
+    os.close(fd)
+    try:
+        np.savez_compressed(tmp, xg=res["xg"], yg=res["yg"], VX=res["VX"], VY=res["VY"], H=res["H"],
+                            VX_last=res["VX_last"], VY_last=res["VY_last"], meta=np.array(repr(res["meta"])))
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
 def load_field(path):

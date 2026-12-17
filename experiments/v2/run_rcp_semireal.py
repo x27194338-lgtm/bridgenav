@@ -56,7 +56,7 @@ def rotation_calib():
     p = ROOT / "results" / "v2" / "calib_rotation.json"
     if not p.exists():
         raise FileNotFoundError("results/v2/calib_rotation.json missing: run experiments/v2/calib_rotation_scale.py "
-                                "(step rcp_calib of scripts/run_v2_mid.sh) first")
+                                "(step calib_rot of scripts/run_v2_followup.sh) first")
     return json.loads(p.read_text())
 
 
@@ -64,9 +64,9 @@ def planner_unc(c, cal):
     """Error model of the planner for a configuration: leave-the-true-survey-out calibration.
 
     err_model "v2" (default): one global rotation of the flow (V2).
-    err_model "mid": the direction error of calib_rotation.json (global + mid-scale part along the reach, maximum
-    likelihood without the true survey). The cross-channel short-range field gives up the variance now carried by
-    the mid-scale term (rel_n^2 - sd_mid^2), but not below the lane-level local part of the same fit."""
+    err_model "mid": the direction error of calib_rotation.json, fitted on the one survey pair without the true
+    survey: a global and a mid-scale part (rotation varying along the reach). The short-range field is V2's, so
+    the two models have about the same error budget and differ in how the rotation is structured along the reach."""
     if c.get("plan_unc"):
         return dict(c["plan_unc"])
     m = cal["loo_model"][str(c["truth"])]
@@ -75,9 +75,8 @@ def planner_unc(c, cal):
              spectrum="se", K=64)
     if c.get("err_model", "v2") == "mid":
         r = rotation_calib()["loo"][str(c["truth"])]["angle_deg"]["mid"]
-        rel_n = math.sqrt(max(m["rel_n"] ** 2 - r["sd_m"] ** 2, r["sd_e"] ** 2))
         u.update(sd_dir_deg=round(math.degrees(r["sd_g"]), 2), sd_dir_mid_deg=round(math.degrees(r["sd_m"]), 2),
-                 ell_dir=float(r["ell"]), sd_field_n=round(rel_n, 4))
+                 ell_dir=float(r["ell"]))
     return u
 
 

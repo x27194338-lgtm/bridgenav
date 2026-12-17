@@ -52,11 +52,13 @@ def load(root, exp):
     p = Path(root) / exp / "results.jsonl"
     if not p.exists():
         return pd.DataFrame()
-    rows = []
+    last = {}                       # the last successful record of every case id (a safety net against duplicates)
     for line in open(p, encoding="utf-8"):
         r = json.loads(line)
-        if not r.get("ok", True):
-            continue
+        if r.get("ok", True):
+            last[r.get("id", len(last))] = r
+    rows = []
+    for r in last.values():
         c, res = r["case"], r.get("result") or {}
         base = {k: _flat(v) for k, v in c.items()}
         if isinstance(c.get("truth"), dict):
@@ -148,14 +150,20 @@ def md(df, floatfmt=2):
     if df is None or len(df) == 0:
         return "_(no data)_\n"
 
-    def cell(v):
+    def cell(v, col):
         if isinstance(v, (float, np.floating)):
-            return "–" if np.isnan(v) else ("inf" if np.isinf(v) else f"{v:.{floatfmt}f}")
+            if np.isnan(v):
+                return "–"
+            if np.isinf(v):
+                return "inf"
+            if col == "p" or col.startswith("p_"):         # p values: never print a small p as 0.00
+                return f"{v:.3f}" if v >= 0.001 else f"{v:.1e}"
+            return f"{v:.{floatfmt}f}"
         return str(v)
     cols = [str(c) for c in df.columns]
     lines = ["| " + " | ".join(cols) + " |", "|" + "|".join(["---"] * len(cols)) + "|"]
     for row in df.itertuples(index=False):
-        lines.append("| " + " | ".join(cell(v) for v in row) + " |")
+        lines.append("| " + " | ".join(cell(v, c) for v, c in zip(row, cols)) + " |")
     return "\n".join(lines) + "\n"
 
 
