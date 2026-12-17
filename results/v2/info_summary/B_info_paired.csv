@@ -1,0 +1,19 @@
+truth,comparison,a_only,b_only,n_pairs,p
+band,FUS-RCP vs RCP,1,7,300,0.0703125
+dir_5,FUS-RCP vs RCP,1,1,300,1.0
+ell_double,FUS-RCP vs RCP,0,2,300,0.5
+ell_half,FUS-RCP vs RCP,0,2,300,0.5
+field_double,FUS-RCP vs RCP,3,6,300,0.5078125
+field_half,FUS-RCP vs RCP,0,0,300,1.0
+log_bias,FUS-RCP vs RCP,0,64,300,1.0842021724855044e-19
+log_cal,FUS-RCP vs RCP,0,1,300,1.0
+log_day,FUS-RCP vs RCP,0,64,300,1.0842021724855044e-19
+log_gyro,FUS-RCP vs RCP,0,295,300,3.141819817790545e-89
+log_imo,FUS-RCP vs RCP,0,1,300,1.0
+log_neg,FUS-RCP vs RCP,0,10,300,0.001953125
+nominal,FUS-RCP vs RCP,0,0,300,1.0
+rudder_080,FUS-RCP vs RCP,0,3,300,0.25
+scale_20,FUS-RCP vs RCP,1,0,300,1.0
+sensor_015,FUS-RCP vs RCP,0,0,300,1.0
+sensor_030,FUS-RCP vs RCP,3,7,300,0.34375
+log_day vs nominal,RH-CE (I3),1,5,75,0.21875
