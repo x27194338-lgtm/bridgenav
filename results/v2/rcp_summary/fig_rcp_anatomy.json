@@ -1,0 +1,52 @@
+{
+ "case": {
+  "vessel": "gms",
+  "D_L": 3.0,
+  "off_L": 0.5,
+  "width_B": 4.0,
+  "Uc_U": 0.4,
+  "approach_L": 6.0,
+  "exit_L": 4.0,
+  "pier_lat": 12.0,
+  "pier_long": 25.0
+ },
+ "v1": {
+  "nominal_clearance": 9.903733812855553,
+  "risk_margin": -0.042659466653130806,
+  "sd_n_bridge1": 4.021850740298033,
+  "sd_n_bridge2": 4.54237727093969,
+  "run_clearance": 4.5730695581091965,
+  "run_contact": false
+ },
+ "lqg": {
+  "nominal_clearance": 9.903733812855553,
+  "risk_margin": 4.901886695726387,
+  "sd_n_bridge1": 1.743033652281485,
+  "sd_n_bridge2": 1.8417892475633184,
+  "run_clearance": 6.5631750910596685,
+  "run_contact": false
+ },
+ "rcp": {
+  "nominal_clearance": 9.453045361270892,
+  "risk_margin": 8.281522781608059,
+  "sd_n_bridge1": 0.9931254855613056,
+  "sd_n_bridge2": 1.3315981155187133,
+  "run_clearance": 8.288293207692242,
+  "run_contact": false,
+  "cpu": 53.38400101661682,
+  "max_rudder_sd_deg": 11.664157712881547,
+  "prescient_margin": 8.81256309205379
+ },
+ "unc": {
+  "sd_scale": 0.1,
+  "sd_dir_deg": 2.3,
+  "sd_field": 0.0910856,
+  "sd_field_n": 0.0455428,
+  "ell": 28.0,
+  "ell_n": 28.0,
+  "K": 64,
+  "spectrum": "se"
+ },
+ "seed": 1616310327,
+ "policy_block": 30
+}
