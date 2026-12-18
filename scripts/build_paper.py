@@ -2,7 +2,9 @@
 the v2 server results into paper/, write placeholders for numbers that are still pending, then compile
 with pdflatex + bibtex (MiKTeX/TeX Live).
 
-Usage: python scripts/build_paper.py [--summary results/v2/rcp_summary] [--no-compile]
+Usage: python scripts/build_paper.py [--paper paper|paper_jmse] [--summary results/v2/rcp_summary] [--no-compile]
+paper/ is the Elsevier (Ocean Engineering) version, paper_jmse/ the MDPI JMSE version; the figures of paper_jmse/figs
+are made by experiments/v2/figures_jmse.py.
 Without server results every pending number is printed as a red [MacroName] and every pending figure or
 table as a framed placeholder, so the text can be proof-read before the results exist.
 """
@@ -33,10 +35,13 @@ def used_macros():
 
 
 def main():
+    global PAPER
     ap = argparse.ArgumentParser()
+    ap.add_argument("--paper", default="paper", choices=["paper", "paper_jmse"])
     ap.add_argument("--summary", default="results/v2/rcp_summary")
     ap.add_argument("--no-compile", action="store_true")
     a = ap.parse_args()
+    PAPER = ROOT / a.paper
     summ = ROOT / a.summary
     figs = PAPER / "figures"
     figs.mkdir(exist_ok=True)
@@ -48,7 +53,9 @@ def main():
                 n += 1
     mac = summ / "rcp_macros.tex"
     if mac.exists():
-        shutil.copy2(mac, PAPER / "rcp_macros.tex")
+        # a value that rounds to zero from below prints as "-0.0"; write it as 0.0
+        (PAPER / "rcp_macros.tex").write_text(re.sub(r"\{-0(\.0+)?\}", lambda m: "{0" + (m.group(1) or "") + "}",
+                                                     mac.read_text(encoding="utf-8")), encoding="utf-8")
     elif (PAPER / "rcp_macros.tex").exists():
         (PAPER / "rcp_macros.tex").unlink()          # never keep numbers from another run
     used = used_macros()
@@ -83,6 +90,11 @@ def main():
             print(f"FAILED: {' '.join(cmd)}")
             return 1
     log = (PAPER / "main.log").read_text(encoding="utf-8", errors="replace")
+    for _ in range(2):                               # floats can move references once more
+        if "Rerun to get" not in log:
+            break
+        run(steps[-1])
+        log = (PAPER / "main.log").read_text(encoding="utf-8", errors="replace")
     undef = sorted(set(re.findall(r"(?:Reference|Citation) `([^']+)' .*undefined", log)))
     pages = re.findall(r"Output written on main\.pdf \((\d+) pages", log)
     print(f"main.pdf: {pages[-1] if pages else '?'} pages; undefined refs/cites: {undef or 'none'}")

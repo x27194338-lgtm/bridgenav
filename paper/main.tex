@@ -1,20 +1,20 @@
 \documentclass[preprint,12pt,authoryear]{elsarticle}
 % Target: Ocean Engineering (Elsevier). Build: python scripts/build_paper.py --summary results/v2/rcp_summary
 % (copies figures and rcp_macros.tex from the server results, then pdflatex/bibtex).
-\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage{amsmath,amsthm}
+\usepackage{newtxtext,newtxmath}   % Times text and mathematics, as in the figures
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{siunitx}
 \usepackage{xcolor}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,calc}
 \usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
 \usepackage{lineno}
-\graphicspath{{figures/}}
-\newcommand{\maybefig}[2]{\IfFileExists{figures/#1.pdf}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\vspace{2em}Figure pending: \texttt{\detokenize{#1}}\vspace{2em}}}}}
+\usepackage[section]{placeins}   % keep floats within their section
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.7}
+\graphicspath{{figs/}{figures/}}
+\newcommand{\maybefig}[2]{\IfFileExists{figs/#1.pdf}{\includegraphics[width=#2]{#1}}{\IfFileExists{figures/#1.pdf}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\vspace{2em}Figure pending: \texttt{\detokenize{#1}}\vspace{2em}}}}}}
 \newcommand{\maybetab}[1]{\IfFileExists{figures/#1.tex}{\input{figures/#1.tex}}{\fbox{Table pending: \texttt{\detokenize{#1}}}}}
 \newtheorem{proposition}{Proposition}
 \newtheorem{corollary}{Corollary}
@@ -38,22 +38,22 @@
 \cortext[cor1]{Corresponding author.}
 \affiliation[1]{organization={Affiliation to be completed by the authors}}
 
-% VERIFY before submission: every number and claim of the abstract and highlights against the final
-% server results (rcp_macros.tex) -- see the VERIFY notes in sections 4 and 7.
+% Numbers of the abstract and highlights: manuscript/findings.md (F12, F13, F15, F19-F21) and
+% results/v2/info_summary/info_report.md; verified in the consistency pass.
 \begin{abstract}
-Ship--bridge allisions concentrate where a river passes several bridges in short succession. Optimisation-based planners compute such passages against a predicted current, but the current a ship meets differs from any prediction: three ADCP surveys at the St.~Louis harbour bridges differ by 4--10\,\% of the flow speed along the channel and 3--5\,\% across it, plus a rotation of the mean flow of up to $3^\circ$, with differences that decorrelate within a few tens of metres. We show that errors of this size make nominal passage plans tracked by a feedback controller fail, because the error drives a lateral drift that the controller corrects only after it has appeared. We propose risk-calibrated passage planning (RCP): the passage is designed together with a causal feedback on the current that the vessel measures on its way (GNSS minus speed log), for the hull-to-pier clearance kept with a prescribed probability. Building on covariance steering through random fields, a closed-form model of the closed-loop dispersion turns the design into a sequence of second-order cone programs and bounds what any feedback on the same measurements could achieve. On 24 synthetic two-bridge scenes with two validated hulls, RCP lowers the pooled failure rate from \BenchVoneFail\,\% for the tracked nominal plan to \BenchRCPFail\,\%, and with measured survey-to-survey errors and an uncertain discharge in tight openings from \SemiTightUncertainVoneFail\,\% to \SemiTightUncertainRCPFail\,\%; with a known discharge the measured errors alone rarely cause a failure. Competitors that use the same information show where the gain comes from: feeding back the measured current at all accounts for most of it, as a classical LQG design does (\BenchLQGFail\,\%); a feedback optimised for the risk at the piers is robust only together with a plan designed for it, which RCP provides; and feedback on the ship's own deviations without a current sensor is fragile. The predicted risk can support go/no-go decisions at high water.
+Ships passing consecutive bridge openings must keep the hull inside spans a few beams wide while a river current, predicted with errors of a few per cent and degrees, pushes them sideways. Tracked plans fail because the reach-coherent error drives a drift that feedback corrects only after it appears. We propose risk-calibrated passage planning (RCP), which designs the passage jointly with a causal feedback on the current the ship measures (GNSS minus speed log), for the hull-to-pier clearance kept at every pier with a prescribed probability. A closed-form model of the closed-loop dispersion turns the design into second-order cone programs, characterises the optimal feedback by the shadow prices of binding piers and rudder reserve, and bounds what any feedback on the same measurements could achieve. Simulations with an inland vessel and a tanker compared RCP with one competitor per established class: H2-optimal feedback, stochastic-MPC tightening, certainty-equivalent re-planning and state-history feedback. RCP raised the following current that the inland vessel passes with at most 5\,\% failures from 0.64--0.71 to 0.83 of its speed (closed-form prediction 0.86). Under measured survey-to-survey errors from the St.~Louis reach, placed in tight openings, it failed in 22 of 1,920 runs, against 101--116 for three competitors. The gain is an allocation of scarce rudder to the piers that decide the passage; RCP's remaining limit is its rudder reserve. Its lead under measured errors depends on its error model, and a biased speed log can erase the gain, which a bias-aware variant restores for model-consistent errors.
 \end{abstract}
 
 \begin{highlights}
-\item River-current prediction errors calibrated from repeated ADCP surveys at bridges.
-\item Tracked nominal passage plans fail because drift is corrected only once visible.
-\item Passage and feedback on the measured current are designed for clearance risk.
-\item A closed-form dispersion model yields cone programs and an information bound.
-\item Current feedback gives most of the gain; risk-optimal feedback needs its own plan.
+\item Tracked passage plans fail because current-error drift is corrected too late.
+\item RCP co-designs plan and measured-current feedback for pier-clearance risk.
+\item RCP raises the passable following current at 5\,\% risk from 0.64--0.71 to 0.83\,$U$.
+\item Theory: the gain is rudder allocation; the rudder reserve is the remaining limit.
+\item Fewer failures under measured survey errors; a biased speed log can erase the gain.
 \end{highlights}
 
 \begin{keyword}
-bridge allision \sep inland navigation \sep autonomous ships \sep river current \sep chance constraints \sep feedback policy \sep sequential convex programming
+bridge allision \sep inland navigation \sep autonomous ships \sep river current uncertainty \sep chance constraints \sep feedback policy \sep stochastic optimal control \sep sequential convex programming
 \end{keyword}
 \end{frontmatter}
 
@@ -62,7 +62,6 @@ bridge allision \sep inland navigation \sep autonomous ships \sep river current 
 \input{sections/01_intro}
 \input{sections/02_related}
 \input{sections/03_problem}
-\input{sections/04_failure}
 \input{sections/05_method}
 \input{sections/06_experiments}
 \input{sections/07_results}

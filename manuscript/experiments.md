@@ -228,3 +228,21 @@ Rules as in D:
    - M1 shares rcp_semireal's plan cache, and the report lists the share of reused plans. Hydro plans are
      shared across members (one V1 plan per scenario). Every hydro case checks its geometry against the
      flow field's.
+
+**Results (server `04105b7`, analysed 2026-12-18; `notes/v2_convergence_assessment.md` section 1).**
+The run is complete (1,956 cases) and the report rebuilds identically from the records.
+- **M1:**
+  - HIST-RCP improves (100 → 58, fewer in all three pairs) but p = 0.078: not supported.
+  - FUS-RCP does not improve (47 → 58).
+  - RCP has no significant change (22 → 34, p = 0.39).
+  - obs/exp is closer to 1 for six of seven designs: supported (descriptive).
+  - Only CC-LQG's improvement (107 → 32) passes the strict rule.
+  - F12 (V2 model) passes the strict rule.
+- **M2:**
+  - History designs fail under the between-bridge truth: supported.
+  - They recover with the right model: not supported for HIST-RCP (24 → 18, p = 0.26); partly for HFB
+    (p = 0.036) and LQG (p = 0.003).
+  - "Small cost if V2 was right": not supported. RCP 0 → 7 (p = 0.016), HIST-RCP 1 → 16, LQG 17 → 29.
+- **H0:** the gate fails in all three scenarios; no mid-scale claim.
+- **H1:** one failure in 4,104 runs; every comparison is a tie; nothing can be supported (F18).
+- **Programme closed for submission.** No further runs are planned; see the convergence note, section 4.

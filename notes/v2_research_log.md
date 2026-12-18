@@ -629,3 +629,415 @@ Organised in manuscript/ (README, paper.md, findings.md F1-F13, literature.md, e
   - M1: leave-one-out fits, e.g. truth 2016: 1.17° global + 2.38° mid-scale against V2's 3.08° global.
 - **Caveat on the pilot:** it used the first version of the fit (overlapping lanes, field reduced). The
   server run uses the corrected models.
+
+## 2026-12-18: follow-up results (`04105b7`); whole-programme reassessment and convergence
+- **Integrity.**
+  - `check_complete.py --set followup`: 1,344 + 180 + 432 cases complete; six no-plan cases are counted as
+    failures.
+  - `aggregate_followup.py --check` rebuilds the pushed report byte-identically.
+  - The V2 programme now holds 8,281 cases and 143,174 Monte Carlo runs.
+- **Verdicts under the pre-registered rules** (details in `notes/v2_convergence_assessment.md`, section 1):
+  - M1, real errors with the between-bridge model:
+    - HIST-RCP 100 → 58 (all pairs, p = 0.078: not supported);
+    - FUS-RCP 47 → 58;
+    - RCP 22 → 34 (n.s.);
+    - obs/exp closer to 1 for six of seven designs;
+    - only CC-LQG (107 → 32) passes the strict rule.
+  - F12 passes the strict rule: RCP leads LQG, HFB, CC-LQG and HIST-RCP in every survey pair.
+  - M2: the between-bridge truth is a hazard for every design. The right model does not restore HIST-RCP,
+    and the model costs RCP 0 → 7 failures when the truth is a global rotation.
+  - H: no design fails (one failure in 4,104 runs), and the gate fails in all scenarios.
+- **Diagnosis (exploratory).**
+  - Net, 11 of RCP's 12 extra failures under the mid-scale model come from the pairing forecast 2016 /
+    truth 2024, and they move from bridge 2 to bridge 1.
+  - That pairing's out-of-sample model (fitted on the 2016/2020 pair alone) has no global part, so the
+    feedback discounts the current it measured on the approach.
+  - Recorded as F17: assume coherence to design; resolve the between-bridge rotation to state the risk.
+- **Reassessment** (the user's concern: experiments keep extending without converging on a paper):
+  - The claim set is frozen at C1–C7 (`manuscript/paper.md`, rewritten as the blueprint).
+  - The headline is the operating envelope (0.53 → 0.81 U), with mechanism, real-error transfer and the
+    information conditions.
+  - Experiments are closed (decision D5).
+  - Remaining: W2 figures and macros, W3 rewrite, W4 references, W5 consistency and independent review,
+    W6 the authors' part.
+  - Optional O1: closed-form re-certification of RCP's V2 designs under the between-bridge model.
+- **Files.** New: `notes/v2_convergence_assessment.md`. Updated: `manuscript/findings.md` (re-grading after
+  F; F7, F9, F12, F14 updated; F17 and F18 new; refuted list), `manuscript/experiments.md` (section E
+  results) and `manuscript/paper.md` (blueprint).
+
+## 2026-12-18 (cont.): RCP as a method, independent assessment (`notes/v2_method_assessment.md`)
+- **Trigger.** The user wants a strong method-driven paper and worried that novelty rests on experiments and
+  the problem formulation.
+- **Literature check** (subagent; the decisive citations re-verified in OpenAlex).
+  - No counterpart was found for causal feedback on measured samples of the current field along the path,
+    designed with the plan for a clearance quantile, or for the prescient bound.
+  - Known, by contrast:
+    - GRF + SCP + percentile objective (Ridderhof & Tsiotras 2022);
+    - the purified-output SOCP (Skaf & Boyd 2010);
+    - output-weighted LQ under variance constraints (Hsieh, Skelton & Damra 1989);
+    - covariance-robust affine feedback from data (Coppens & Patrinos 2021; Taşkesen et al. 2023);
+    - risk allocation (Pilipovsky & Tsiotras 2021).
+- **New analytic checks** (`experiments/v2/allocation_duality.py`, five GMS scenes, RCP's plans):
+  - **Allocation.** The risk-optimal policy equals the H2 policy weighted by the KKT multipliers (relative
+    difference ≤ 5e-4).
+    - The weights sit on 4–10 of 1,376 clearance points and on 30–70 rudder-reserve intervals.
+    - Oracle-tuned equal weightings fall 1.5–3.5 m short of RCP, and LQG 2.5–4.0 m.
+  - **Budget.**
+    - Without the reserve, the causal design reaches the prescient bound within 0.03 m.
+    - The reserve is the only gap: 0.04 m upbound, 0.3–0.4 m at 0.4 U, 1.2–1.35 m at 0.8 U.
+  - **History versus current.**
+    - The information content is the same (bounds within 0.15 m).
+    - History feedback stays 0.7–1.0 m below its bound even without a reserve; measured-current feedback
+      stays within 0.02 m of its own.
+- **Verdict.** The method's originality is the measured-field information channel. Its advantage comes from
+  allocation.
+  - The method contribution is to be carried by Theorem 1 (anticipate and allocate), Proposition 2
+    (information limit) and Proposition 3 (margin budget). These need analytic verification on all scenes,
+    and no server runs.
+  - Extensions (covariance-robust design, reserve allocation, adaptive anticipation, preview sensors,
+    plan-to-learn) are future work; the budget bounds the reserve allocation's value at 1.35 m or less.
+- **Correction to a figure given to the user mid-turn:** the tuned-weighting shortfall is 1.5–3.5 m, not
+  1.5–4.5 m.
+
+## 2026-12-18 (cont. 2): critical investigation of the method theory (`notes/v2_method_theory.md`)
+- **Request.** Proceed with the theory, but challenge every result before treating it as established, in
+  particular the attribution to information timing and the novelty against the control literature.
+- **Formalised** (statements and proofs; in the manuscript as Propositions 3–4, §5.3, Appendix C):
+  - allocation: the risk-optimal policy is a multiplier-weighted H2 policy, separable per innovation;
+  - information and timing bounds: the anticipative bound B, the causal-information bound B^c, and the
+    timing variance as the late innovations;
+  - the budget m*(z_d) ≤ m*(∞) ≤ B^c ≤ B.
+- **New script** `experiments/v2/method_theory.py`:
+  - bounds, budgets per information set, component and floor controls, correlation-length scaling;
+  - fast weighted H2 with oracle-tuned designer weightings (grid search plus Nelder–Mead, within the
+    reserve).
+  - Run on the 20 feasible GMS scenes, 4 local workers with single-threaded BLAS, about 30 min. Results in
+    `results/v2_local/theory/`.
+  - The tanker run was stopped because it loaded the shared machine to 100 % CPU; it moves to W2.
+- **Prior art** (two subagent checks; the decisive citations re-verified in OpenAlex and added to
+  `paper/refs.bib`):
+  - Hsieh et al. 1989 (allocation);
+  - Kailath 1968, Harris 1989 and Desborough & Harris 1993 (timing identity);
+  - Madansky 1960 and Brown et al. 2010 (anticipative bound);
+  - Coppens & Patrinos 2022 and Taşkesen et al. 2023 (covariance-robust design);
+  - Pilipovsky & Tsiotras 2021 (risk allocation).
+- **Survived:**
+  - the equivalence (≤ 7.3e-4);
+  - designer weightings 0.2–2.7 m short, growing with the current;
+  - measured current: timing ≤ 0.04 m and structure 0, so the reserve (0–1.5 m) is the only gap.
+- **Corrected.** The drift history's shortfall is model error, not timing per se:
+  - with no floor, its bound exceeds the measured current's in all 20 scenes;
+  - the crossover is at ×0.4–0.7 of the floor unit.
+  - In the nonlinear simulation, RCP vs HIST-RCP 5 % clearance differs by a median 0.21 m (predicted 1.09 m;
+    correlation 0.22); the difference shows in the 1 % tail, on real errors and under a between-bridge
+    truth.
+- **Refuted:**
+  - the ℓ/d law: the history's timing loss peaks at 100–200 m;
+  - "same information, different timing";
+  - the theory as new control theory.
+- **Manuscript:**
+  - new §5.3 "Structure and limits of the policy";
+  - new §7.4 "Why RCP gains, and what limits it", with Table "budget";
+  - proofs in Appendix C;
+  - nine references added;
+  - the PDF builds (56 pages, no undefined references).
+- **Records:** findings F19–F21 plus refuted entries; the blueprint contribution corrected; the morning note
+  marked as superseded in part.
+
+## 2026-12-18 (afternoon) — independent review of the manuscript, corrections, tanker theory
+
+- **Independent review** (subagent, no edits): numeric check of Sections 7–9 and Appendix E against the
+  evidence files, plus a referee critique. Tables 5–8 and E.9 matched cell by cell. Each finding was
+  re-checked against the evidence before any change:
+  - *Tail clearance* "19–22 of 23" included the baseline V1; the competitors are 18–21 (RH-CE 7 of 7). Fixed.
+  - *Envelope at 1 %* is not resolved by 100 runs per point. `experiments/v2/envelope_ci.py` (Jeffreys
+    posterior per grid point, 20,000 draws) gives intervals that reach 0.5 U for every navigator at 1 %, so
+    P(RCP higher) ≈ 0.4 for all. At 5 %, RCP 0.83 U [0.81, 0.85] against 0.64–0.71 U for the four competitors,
+    P ≥ 0.97 each, not separated from HIST-RCP (0.82 U, P = 0.70) or FUS-RCP. The paper's headline moved to
+    the 5 % level (abstract, highlights, intro, Section 7.3, conclusions, Fig. 6c with intervals; closed-form
+    5 % predictions from `envelope_D3.csv`: RCP 0.86, FUS-RCP 0.87, LQG 0.64, HFB 0.69, POL 0.81, HIST-RCP 0.77).
+  - *Appendix E* said the failures do not fall with the between-bridge model except for CC-LQG. Wrong: CC-LQG
+    107→32 (3 of 3 pairs), HIST-RCP 100→58 (3 pairs), HFB 116→57 (2 pairs), LQG 101→82; RCP 22→34, FUS-RCP
+    47→58, POL 31→50. With this model RCP and CC-LQG tie (34 vs 32). Rewritten; Section 7.5, 8.3 and the
+    limitations now say that RCP's lead on measured errors depends on its coherent design model.
+  - *FUS-RCP vs RCP on measured errors* (47 vs 22) does not meet the paper's own acceptance rule (9:5
+    configurations, p = 0.42, FUS-RCP fewer in one pair). Text corrected. HIST-RCP vs RCP meets it (21:2,
+    p = 7e-5, all pairs).
+  - *POL0 on measured errors*: 106 failures vs RCP's 22 (17:2 configurations, p = 7e-4, all pairs) — the
+    joint-design evidence the benchmark could not give (16 vs 5, p = 0.06). Added to Table 7 and Section 7.1.
+    `paper_tables.py` now prints the configuration-level table for every navigator.
+  - *"A 1° misalignment erases the gain"* generalised one tier: +2 %/+1° gives RCP 65 failures (= V1), but
+    −2 %/−1° gives 10. Rephrased everywhere; RH-CE (2/75) and HFB (31/300) under +2 %/+1° are now reported.
+    The log tiers were merged into Table 8 (Fig. 8 removed); HIST-RCP column added.
+  - *Go/no-go*: a positive perfect-information bound coexists with high failure rates (3.5 B: bound +0.86 m,
+    RCP 19 %; RCP's own m* there is −0.35 m). Now "no-go test"; the go decision rests on the design's own
+    predicted risk. At 3 B RCP fails more often than LQG (90 vs 74 %), now reported.
+  - *Multiplier ratio*: "up to eleven times" was Σu^δ/Σu; in the normalisation of Proposition 3 (Σλ = 1,
+    μ = u^δ/z_δ) the maximum is 7.3. Fixed.
+  - *LQG reserve*: violated from 0.5 U on only in the D = 3L sweep (D = 4L, +0.8 U: −0.1°). Fixed.
+  - *Bound names*: "prescient", "information limit" → perfect-information bound 𝓑 and causal bound 𝓑^c (also
+    avoids the clash with the beam B); weighted cost J → 𝓙.
+  - *Calibration ratios* now from the benchmark (LQG 1.05, RCP 2.3, POL 16) plus the robustness nominal set.
+  - *Positioning*: affine-disturbance-feedback SMPC (Oldewurtel et al. 2008; Hokayem et al. 2012, both
+    verified on OpenAlex) optimises gains jointly with inputs. Intro, related work and Table 1 now say that
+    RCP's policy class is that of disturbance-feedback stochastic control and that the novelty is the
+    information pattern (a direct, model-free measurement of the disturbance field, with log bias) and the
+    hull–pier objective. The fragile claim "no published method feeds back measured samples…" was removed.
+  - *HFB* is described as a two-step design; HIST-RCP is named as the closer covariance-steering comparison.
+    The history designs' model-error allowance (1.5 m, 1.5°, 0.06 m/s, 0.06°/s; tuned for HFB: 16/7/5
+    failures in 120 runs for ×0/×1/×3) is now in Section 6.4.
+  - *Other*: V1-RH reported (17 of 175 runs); block size stated (n_b = 1, 15 m); SCP vs multi-start NLP
+    (RCP0 ≥ V1 nominal clearance in all 24 scenes, +0.50 m mean) added to 7.7; the upbound loop claim
+    verified on the cached final V1 plan (lateral range 0–348 m, |ψ| up to 60°, nominal closed-loop
+    clearance 9.18 m vs plan 13.08 m); Table 3's "pred." columns discussed; Fig. 5d interpreted; St. Louis
+    harbour test moved to the appendix and the site figure to Section 3.3; "−0.0" macro printed as 0.0;
+    BibTeX month and entry-type warnings fixed.
+  - *Not changed*: the reviewer's claim that the prescient-gap maximum is 4.5 m with the infeasible scene —
+    recomputed from rcp_bench/results.jsonl over all 24 scenes (incl. the infeasible one): median 0.5 m,
+    max 2.41 m (KVLCC2 D4 +0.8). The macro is right; the text now names the scene type.
+- **Tanker theory check** completed (12 KVLCC2 scenes, `--no-tune`, 3 workers, 13:14–14:30 local; the first two
+  attempts were stopped: 100 % CPU, then the designer oracle at ~40 min per scene). Results in F22 and
+  `manuscript/evidence/method_theory_kvlcc2.md`; inserted in Section 7.4, Table 6 (two tanker rows), the
+  discussion and conclusion 4. The PDF builds (69 pages, no undefined references, no BibTeX warnings).
+
+## 2026-12-18 (evening) — editorial and visual revision of the manuscript
+
+- **Request:** a substantial editorial and visual revision for an Ocean Engineering free-format submission:
+  shorter, RCP at the centre, selective evidence, figures that carry the argument.
+- **Reference study:** REVISE conveys its idea through one geometric teaser (uncertainty funnels, baseline vs
+  proposed) and Monte Carlo trajectory bundles in plan view; Zuo et al. show results on the real geography.
+- **Figures rebuilt from the data** (`experiments/v2/figdata.py` for new data, `experiments/v2/figures_paper.py`
+  for all six figures; Times/STIX, 140 mm = text width, entity colours fixed):
+  1. passages: the benchmark's 100 runs of V1, LQG and RCP at GMS D3 +0.8U re-simulated with the benchmark seeds
+     (48 / 16 / 0 contacts; clearances identical to the archive), hull outlines at contact;
+  2. St. Louis survey-to-survey direction errors (three pairs) with the reach map;
+  3. causal gain matrices of LQG and RCP and the lateral dispersion they leave (re-solved SOCP, n_b = 1);
+  4. per-scene tail-clearance gains; 5. envelope (5 % level, intervals, closed-form rings);
+  6. shadow prices along the passage and the distance to the perfect-information bound for both hulls.
+  Removed: the TikZ flowchart, the schematic scene and kinematics figures, the raw-velocity site figure, the
+  anatomy stack, the log-tier figure (now Table 5).
+- **Text:** main text cut from about 14,400 to 8,900 words; PDF from 69 to 47 pages (about 31 of main text).
+  The old Section 4 (why plans fail) is a subsection of the problem statement; the vessel table, the margin
+  budget table and the failure-by-component table moved to the appendix. Fonts: newtx (Times) to match the
+  figures. Every number was carried over from the verified evidence files; new numbers are in
+  `manuscript/evidence/figure_data.md`.
+- **Correction found while drawing:** the GMS beam is 9.5 m (not 11.4 m, a slip in a draft figure label).
+
+## 2026-12-18 (night) — figure redesign against the Ocean Engineering references
+
+- **Benchmarks inspected:** Zuo et al. 2026 Figs. 2, 4-8, 15 (bridge rendered physically over a water surface,
+  study area on a basemap with an elevation inset of the bridge, trajectories and densities on the map, profiles
+  along the route keyed to the span); Wang et al. 2025 Figs. 3, 24, 35-37 (illustrated method scheme, scenario on
+  a map, trajectory comparisons with magnified details of each critical manoeuvre).
+- **Shortcomings found in ours:** piers as black bars without water, banks or decks; no vessel silhouettes or
+  local details; St. Louis without geography; gain matrices and bound curves abstract; colours fragmented across
+  figures; crowded labels; no illustration of RCP itself.
+- **New module `experiments/v2/figures_maritime.py`** (all six figures; data unchanged: figdata.py, method_theory
+  json, server summaries, IENC chart, USGS surveys). Identity: water/land/built-up/roads from the chart palette,
+  bridge decks as translucent slate bands, closed spans hatched, piers dark, blunt-bowed hull silhouettes at true
+  scale; RCP family blue, competitors warm, baselines grey, contacts red.
+  1. passages: true-scale scene strip with D, W, Delta and close-up boxes + 3x2 close-ups of both bridges for V1,
+     LQG, RCP with hull silhouettes at contact (red) and RCP's five closest approaches (blue);
+  2. St. Louis: chart of the reach (IENC land, built-up areas, roads, the four named bridges, Gateway Arch, lat/lon),
+     direction-error fields with velocity-error arrows, and the along-reach profile of the mean error;
+  3. concept (new): anticipation as a signed gain comb along the track feeding the correction before bridge 2;
+     allocation as 2-sigma corridors (tracking vs RCP) with the binding hull poses and piers; rudder-reserve strip;
+  4. bench, 5. envelope (direct labels, m/s axis), 6. budget (bands for the reserve cost and the H2 loss, with a
+     hull-pier pictogram) in the same identity.
+- **Checked side by side** with the reference pages at the same scale (results/v2_local/sheets/compare_*.png);
+  type enlarged to 8-9 pt. Fig. 1 resized so that it floats with text (PDF 47 pages, no undefined references).
+- **Simulated-flow figure added (user's suggestion):** `fig_flow` in figures_maritime.py from the archived ANUGA
+  fields (results/v2/hydro_fields, scenario down_050, member m01): speed + streamlines, flow direction, forecast
+  error of the flow direction (mean -0.15 deg, sd 1.17 deg; spans up to 2.25 m/s at mean 1.37 m/s). Placed in
+  Section 3.2 as Fig. 3 with a paragraph; it shows the physics and why the planner is calibrated on the surveys
+  (no reach-wide rotation in the simulated forecast errors). Not used as the backdrop of the benchmark passages,
+  which sail in the survey-calibrated statistical field. Figure citations now follow the numbering. PDF 48 pages.
+
+## 2026-12-18 (late night) — figure system rebuilt, JMSE template, rendered review
+
+- **User's critique (long message):** figures still looked generated; wanted a mature visual system, a redesigned
+  method figure separating feedback weights from measured currents and information timing from drift onset,
+  statistical designs that keep negatives visible, an honest envelope (5 % region visible, RH-CE's 25 runs, predicted
+  vs simulated, no 1 % headline), bounds stated as conditional, and the official JMSE template.
+- **Template:** MDPI_template_ACS.zip downloaded with permission (external/mdpi_template_download, unpacked with
+  `python -I` to external/mdpi_template; the class has no shell escapes). paper_jmse/ holds the JMSE version
+  (Definitions/ from the template, sections ported from paper/, theorem environments renamed to the class's
+  Proposition/Definition, appendix references written "Appendix X", run-in \paragraph headings turned into numbered
+  (sub)subsections, floats [!t] and attached to the preceding paragraph so that a deferred float cannot squeeze
+  the interline spacing). Build: `python scripts/build_paper.py --paper paper_jmse` (30 pages, no undefined refs).
+  The Elsevier version in paper/ is unchanged.
+- **Figure standard `experiments/v2/figstd.py`** (Palatino; 8/7 pt; Okabe-Ito colour + marker + line style per
+  method; cmocean tempo/balance; neutral backgrounds) and **`experiments/v2/figures_jmse.py`** (seven figures,
+  natural-size inclusion at the measured MDPI widths). Details and per-figure decisions in
+  notes/v2_figure_design_brief.md (Progress, night).
+- **Error found and fixed while porting:** my first JMSE wording of Section 4 said the lateral standard deviations
+  (7.7/8.6 m tracking, 3.3/3.4 m LQG, 2.0/2.9 m RCP) were computed "over the 100 realisations"; they are closed-form
+  predictions on RCP's plan (figdata.policy). Text and Fig. 4e now say "predicted in closed form".
+- **Data additions (no new simulation):** figdata.stl stores the raw ADCP samples and each survey's gridded field so
+  that Fig. 2 draws measured-minus-predicted arrows; regenerated arrays identical to the previous file. Fig. 4 adds
+  LQG's weights for the same correction (policy.npz already held them) and the closed-form dispersion curves.
+- **Rendered review:** every page at contact-sheet scale, each figure page at reading size and cropped at 130 dpi;
+  baselines scanned with PyMuPDF for squeezed lines (one 13.0-pt pitch left on the last page of the conclusions);
+  side by side with Zuo p. 6/8/12 and Wang p. 20/23 at equal physical scale. An independent reviewer read is running.
+
+## 2026-12-18 (late night, cont.) — independent review of the JMSE draft and corrections
+
+- **Independent reviewer** (subagent, read-only; given the sources, PDF, figures and evidence files, not my
+  conclusions) reported 11 major and ~40 minor points. Every major point was checked against archived results before
+  any edit; recomputed numbers are in manuscript/evidence/review_checks.md. No new simulation.
+- **Factual errors corrected:** the St. Louis appendix claimed the only failures were unfinished CCP passages
+  (actually: CCP groundings 2016 upbound; 2024 upbound V1's planner without a plan and 12-16 % unfinished runs of
+  RCP, RCP0, CCP, ILOS; no contacts); "1.07-1.18 for the designs without current feedback" (POL0 has current
+  feedback; HFB and the stiffer tracker are at 1.5); "-0.35 m" at 3.5B is the re-solved cone program (deployed
+  design -0.65 m); "predicted before any simulation" not documentable, now "evaluated without simulation".
+- **Measured-error headline re-based:** 20 failures each of V1, LQG, HFB, POL were runs without a plan (V1's planner,
+  two configurations). Feedback comparison on the other 190 configurations: RCP 19 vs LQG 81, CC-LQG 88, HFB 96 (all
+  still meet the pre-specified rule); POL 11 vs RCP 19 (n.s.), so "the joint design matters" now holds only against
+  POL0. Abstract, contributions and conclusions use 19 of 1,900 vs 81-96 and say "three survey pairs".
+- **Disclosed:** construction of the measured-error test (field held constant upstream of the surveyed section over
+  170-275 m of the approach; linear interpolation between transects; 10 runs per configuration; three survey pairs);
+  four competitors sail V1's plan (0.50 m less nominal clearance, upbound loops); LQG's weights untuned (reserve
+  exceeded in the closed form from 0.5U); RH-CE run only in seven GMS scenes; failure concentration in GMS D3 0.8U
+  and scene-level counts (LQG 5:3, CC-LQG 3:3, HFB 3:3); uniform predicted current in the benchmark; channel width;
+  depth-averaged ADCP; tanker in deep water; closed form vs member-fitted models in the shallow-water test.
+- **Scoped:** the perfect-information bound now reads "linear feedback on these measurements, for a given plan and
+  tracking law, in the linearised model" everywhere; Section 6.3 labelled analytic; hand-tuned weightings labelled
+  closed form and not simulated; "costs nothing" -> "costs no clearance"; RCP vs FUS-RCP choice justified in 7.2.
+- **Added:** V1-STIFF and V1-LQI rows in Table 3 (Holm set of 13 now complete), FUS-V1 and CC-LQG-vs-LQG in the
+  text, z = 1/3 results, infeasible-scene results, parameter table (Appendix A, Table A2), abbreviations, ANUGA and
+  IENC citations, reference fixes; Appendix A propositions turned into text; Appendix E subsections labelled.
+- **Figures:** Fig. 1 strips aligned with panel b, "touch a bridge"; Fig. 2 scale bar, sign convention; Fig. 3 span
+  bars at true length; Fig. 4 B1 pier visible, H2 label, caption explains the selected extreme realisation; Fig. 5
+  row labels; Fig. 6 drop lines for crossings, prediction ticks above bars, censored interval arrow, distinct
+  FUS/HIST markers; Fig. 7 HIST-RCP/H2 labels, "minus the bound".
+- Build: 34 pages, no undefined references, no overfull boxes, no squeezed baselines; build_paper.py reruns LaTeX
+  while labels change.
+- **Reviewer suggestions not done (would need new server runs):** competitors on the SCP plan and a tuned H2 baseline,
+  RH-CE on the tanker, a measured-error variant that starts in measured water, ANUGA at 0.8U. Stated as limitations /
+  future work instead.
+
+## 2026-12-18 (late night, cont. 2) — third visual redesign (publication-wide identity, 3D renderings)
+
+- **Request:** fundamentally reconsider the visual presentation (identity, Fig. 1 as a 3D scientific illustration, a
+  memorable RCP illustration separate from the quantitative policy analysis, Figs. 2-3 cartography/hydrodynamics,
+  Figs. 5-7 quantitative redesign, minimal in-figure text), without new experiments.
+- **Research:** figures of Kaufmann et al. (Nature 2023), Gunnarson et al. (Nat. Commun. 2021), the two Ocean
+  Engineering references and a JMSE paper studied; principles in notes/v2_figure_design_brief.md.
+- **Identity (experiments/v2/figid.py):** one saturated colour for RCP, competitors one grey, baselines light grey,
+  vermilion only for contacts; validated for colour-vision deficiency; Palatino 8-9 pt.
+- **Tools:** Blender 4.5.18 LTS (official zip, SHA-256 verified) in tools/blender; scenes built procedurally from
+  the experiment's data (scene_export.py -> scene3d.npz; blender/common.py, scene_fig1.py, scene_fig4.py).
+- **Figures:** see the table in the design brief. Benchmark matrix moved to Appendix E.1 (Figure A1); the old
+  mechanism figure split into the concept rendering (Fig. 4, Section 4) and the policy anatomy (Fig. 7, Section 6.3).
+- **Coordinate check (Fig. 2):** the St. Louis arrays are (north, east) and the simulator follows the MMG/NED
+  convention, so the simulations are geographically faithful; the earlier error maps (n up, flow to the right) were a
+  mirror image of the chart and their caption's "turned to the left" described that mirror view. The maps are now a
+  proper rotation and the sign is stated as clockwise seen from above; Section 3 defines n as positive upwards in the
+  plan views. No result changes.
+- **Text:** captions shortened and rewritten for the new figures; Section 4.2 paragraph on the mechanism (closed-form
+  dispersion 7.7/8.6 -> 2.0/2.9 m, H2 3.3/3.4 m); Section 6.3.1 paragraph on the policy figure; figure citation order
+  fixed (no forward reference to Fig. 7 from Section 4; Fig. 3 no longer cited before Fig. 2). Numbers recorded in
+  manuscript/evidence/figure_data.md.
+- **Build:** 34 pages, no undefined references, no overfull boxes, no Type 3 fonts; every figure page inspected at
+  reading resolution.
+
+## 2026-12-18 (late night, cont. 3) — fourth visual redesign rejected and reverted
+
+- A fourth round of figure redesign (new multi-hue palette, re-rendered Fig. 1, causal-map Fig. 4, symmetric-log
+  Fig. 5, rebuilt Figs. 6-8 and A1, rewritten captions) was rejected by the user ("This is terrible ... revert to
+  the previous version").
+- Code (figid.py, figures_v3.py, figdata.py, scene_export.py, blender/scene_fig1.py) was restored from the app's
+  file snapshots of the third-round state; captions, the Section 4.2 and 6.3.1 paragraphs, the figure evidence and
+  the design brief were restored to the third-round wording. Rebuilt PDF: 34 pages, the nine figure pages
+  pixel-identical to the third-round renders.
+- Leftovers of the attempt outside the repository only: results/v2_local/renders/v4/, renders/fig1_v4.png,
+  figdata/authority.npz.
+
+## 2026-12-18 (late night, cont. 4) — Figure 2 revised after published references
+
+- The user asked to revise Fig. 2 only, studying North et al. Fig. 3a-c (diverging fields, vector visibility, spatial
+  hierarchy) and Piton et al. Fig. 3 (maps integrated with profiles).
+- Changes: measured transects drawn along their ADCP tracks in full colour, interpolation muted; vectors moved onto
+  the measured transects at regular 45-m spacing; bed contours and pier scour from the May 2024 USGS multibeam survey
+  (new export `figdata.py bathy`); hillshaded bed and the 2024 transects in the chart; north arrow and scale bar in
+  b; survey labels inside the maps keyed to panel e; panel e with markers and interquartile bars at the measured
+  transects. Sign convention now anticlockwise-positive as in Fig. 3. Caption and the data-availability statement
+  updated (multibeam bathymetry cited, Rivers 2026). Other figures unchanged; PDF 34 pages, no overfull boxes.
+
+## 2026-12-19 — scientific and editorial revision of the JMSE manuscript (figures unchanged)
+
+Request: a comprehensive, independent revision of the whole paper (argument, method presentation, experiments,
+terminology), with an audit of listed inconsistencies against the implementation and records; no new experiments;
+figures unchanged. Pre-revision copy: results/v2_local/manuscript_backups/pre_scientific_revision_2026-12-18/.
+
+**Audit against the code and raw records (details and recomputed numbers: manuscript/evidence/review_checks.md).**
+- HIST-RCP and FUS-RCP are designed on RCP's converged plan, frozen; the earlier text called the drift-history
+  design "jointly designed with the plan" and Table 1 listed HFB/HIST-RCP as plan-for-feedback. Corrected.
+- RCP and POL0 use 2-station blocks (3 at St. Louis); LQG, POL, HFB, FUS-RCP, HIST-RCP per-station gains; with
+  b = 1 the "averaging matrix" is the identity. Now stated in Sections 4.2 and 5.3 and Table A1. Consequence: the
+  FUS-RCP vs RCP tail-clearance difference cannot be attributed to modelling the log errors alone.
+- The closed-form analysis re-solves the cone program with per-station gains; the deployed policy lies up to
+  0.4/0.6 m below. The bound statements now refer to the re-solved design and stay conditional.
+- HFB's design was infeasible in GMS D3 -0.3U; it sailed as V1 there in every experiment with that scene (14 of its
+  37 benchmark failures; 6-35 per robustness row). Disclosed; HFB reported with and without that scene; Table 7
+  gives HFB's two-current counts.
+- Measured errors: the abstract used 19/1,900 (post-hoc exclusion of V1's two no-plan configurations) while the
+  table used 22/1,920. The protocol's 192 configurations are now primary (22 vs 101-116; p <= 0.017), 190 as a
+  sensitivity check. The six ordered pairs span two independent differences; "independent units are the three
+  survey pairs" was wrong and is corrected.
+- Pre-specification: the V2 plan fixed McNemar/Holm; the q05 endpoint was adopted after the V2 results and
+  pre-specified for the additions (B1-B6); the per-pair rule was fixed before the follow-ups and applied
+  retrospectively. Now stated; Appendix E.2 lists every pre-specified comparison and its outcome.
+- Speed log: the common tracking controller and the state history use the log's sway velocity; "HIST-RCP does not
+  use the log's velocity" was wrong. HIST-RCP models the log errors (prior 2 %, 1 deg); HFB does not.
+- ANUGA test: leave-one-member-out models (two forms); perturbation sizes assumed; bed perturbation added after a
+  pilot. Now disclosed in Section 3.3/5.2 and Appendix E.7.
+- Unvalidated recommendations removed or turned into stated evidence (fused design as remedy; "design with one model,
+  state the risk with another"; "calibrate the log before the reach"; "the passage should wait or be assisted").
+- Other: CC-LQG vs LQG p = 0.16 marked unadjusted; the claim that gains "grow without bound" without measurement
+  noise removed; tanker result stated (RCP 5 failures vs LQG 1); envelope attribution added (LQG 0.64 -> POL 0.80
+  -> RCP 0.83; POL0 0.73).
+
+**Restructure.** Introduction rebuilt from the kinematics of consecutive offset openings (Eq. crab moved from the
+appendix; time between openings, hull skew, swept width), the Card & Hermanson (1987) St. Louis accident study
+(28 collisions 1971-1985: 21 at high water, 24 downbound, 15 misjudged current/set, misalignment for Poplar Street,
+4-6 min for corrections), the survey errors and Figure 1; contributions restated as method / analysis /
+evaluation. Section 3 gains "Kinematics of a passage in a current", the vessel table and the distinction between
+pointwise, passage-level and simulated failure probabilities. Section 4 states what is adopted and what is new and
+why each component is needed, and describes what is deployed (blocks, rudder hold). Section 5 gains a table of
+evidence categories with their limits, a fairness paragraph (plans, parametrisation, tuning, fallbacks) and the
+pre-specification history. Section 6 is organised by question (benchmark and ablations; envelope; analysis;
+measured errors; mis-specified and log errors; flows, reach, prediction and computation). Discussion rewritten
+(mechanism; when the advantage diminishes; information and error model; practice, demonstrated vs potential;
+limitations). Terminology: "tracking controller", "state history", "clearance constraints", "active" constraints;
+the coined phrases flagged by the user removed. Title and abstract rewritten.
+
+**Independent review and its integration (same day).** A fresh reviewer agent (no access to my reasoning) read the
+revised paper against the code and evidence. It confirmed the numbers and the proofs, and raised points that were
+verified and fixed:
+- Attribution: the margin over "state-history feedback" is largely a plan effect (HIST-RCP on RCP's plan matches RCP
+  under model-drawn errors); abstract, contribution 3 and conclusion 1 now say "on a max-min plan" and "measured or
+  inferred". Joint design: POL (V1's plan) was not worse than RCP downbound (6 vs 5 failures) or under measured errors
+  (11 vs 19 of 190 configs); the paper now says the risk-optimal feedback depends on its plan and joint design avoided
+  the bad cases (POL upbound loops, POL0 under measured errors) without beating a suitable fixed plan.
+- Table A2 verdicts on the primary endpoint corrected (FUS-RCP vs RCP 17:5, p = 0.017: not as expected; CC-LQG vs LQG
+  17:3, p = 0.003: partly).
+- Hydro test: competitors and "RCP" were designed with the varying-rotation model, RCP/FUS/HIST also with the uniform
+  one (RCP@v2); "RCP smallest upbound margin 5.8 m" holds for the varying-model RCP only (uniform model: 8.6 m); the
+  over-prediction under the fitted model is stated as unexplained.
+- Re-solved vs deployed policy made explicit everywhere; Table A4 gains a "deployed" column (info_report G: 11.76,
+  11.80, 8.28, 1.68, -1.06; 41.50, 26.30); the re-solve uses rho = 1e-4 (not "without regularisation").
+- "Perfect-information bound" renamed "anticipative bound" (it conditions on the same noisy measurements).
+- LQG: the claim that it would be "the LQG controller" with exact states was wrong (the state history would add
+  information); now "the LQG design of the feedforward for the fixed tracking controller".
+- Abstract no longer claims a guarantee; misalignment statement made sign-specific (+2 %/+1 deg removes the advantage,
+  -2 %/-1 deg does not); bound statements conditional on the plan; still-water/upbound statement corrected (POL 55,
+  FUS-V1 43 upbound failures); "uniform along the reach" stated as a model assumption.
+- New facts reported: RCP's rudder reached 35 deg in 3 % (GMS) and 13 % (tanker) of benchmark runs (LQG 0.5 % and
+  4 %), only 5 of which failed; the design assumes 8 samples per station, a ship at 0.8U takes about 6 (GMS) or 4
+  (tanker). Table 7 gains the halved-field, halved-length and x2-noise rows; x4 noise raises RCP 0 -> 9.
+- Smaller: configuration count wording (48 per variant and discharge case, 192 in all, half upbound); b^2 gain
+  reduction; E.3 "within 7 percentage points"; Definition for z >= 0 and m_0* renamed; post hoc vs pre-specified
+  comparisons labelled; misalignment scaling eps U / U_c; physical limits of the on-board current measurement;
+  terminology (crab angle, swept-path width, simulation campaigns, preliminary tuning runs, "Decomposition of the bound").
+- Build: 38 pages (pre-revision 34), no undefined references, no overfull boxes, no Type 3 fonts.

@@ -23,3 +23,6 @@ papers/
 !/data/usgs_stl_2016/site34/site-34_MississippiRiver_I-55_DA-velocity_May2016.csv
 !/data/usgs_stl_2016/site34/site-34_MississippiRiver_I-55_DA-velocity_May2016.xml
 !/data/usgs_stl_2016/site34/site-34_MississippiRiver_I-55_2016-05_DA-velocity.csv
+
+# local third-party tool installs (Blender for the figure renderings)
+tools/

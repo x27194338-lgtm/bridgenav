@@ -1,10 +1,28 @@
-\section{What a current does to a passage}\label{app:physics}
+\section{Vessels, and what a current does to a passage}\label{app:physics}
+
+\begin{table}[h]
+\centering\small
+\caption{Vessel models \citep{yang2024gms,yasukawa2015mmg} and manoeuvring indices at $20^\circ$ rudder in still water (computed with the models; \texttt{experiments/v2/repositioning\_time.py}). Steering gear: first-order with time constants 1~s and 2.5~s and rate limits $5^\circ$/s and $2.32^\circ$/s.}\label{tab:vessels}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.5\linewidth}cc@{}}
+\toprule
+ & GMS & KVLCC2 \\
+\midrule
+Manoeuvring model & Abkowitz-type & MMG \\
+$L\times B$ [m] & $105\times9.5$ & $200\times36.3$ \\
+Speed through water $U$ [m/s] & 2.78 & 4.0 \\
+Water depth & 10~m ($h/T=3.6$) & deep \\
+Steady turning rate / radius at $20^\circ$ & $0.72^\circ$/s, $1.30L$ & $0.25^\circ$/s, $1.93L$ \\
+Yaw time constant [s] & 32 & 37 \\
+Time to shift by $0.5L$ and return to straight motion [s] & 175 & 309 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{proposition}[Galilean decomposition]\label{prop:galilean}
 Let the current $\mathbf V_c$ be uniform and constant. For every rudder history and initial state, the water-relative velocities $(u,v,r)$ and the heading $\psi$ coincide with those in still water from the same initial water-relative state, and the ground position is $\mathbf p(t)=\mathbf p_w(t)+\mathbf V_c\,t$, where $\mathbf p_w$ is the still-water trajectory.
 \end{proposition}
 \begin{proof}
-Let $\boldsymbol\nu$ be the body-axis velocity over ground and $\boldsymbol\nu_r=\boldsymbol\nu-(\mathbf R(\psi)^\top\mathbf V_c,0)$ the water-relative velocity. In the 3-DOF equations the rigid-body terms act on $\boldsymbol\nu$ and all hydrodynamic and control terms on $\boldsymbol\nu_r$. For a constant, uniform current, the rigid-body inertial and Coriolis terms written in $\boldsymbol\nu$ equal those written in $\boldsymbol\nu_r$ \citep[Property~8.1]{fossen2011}, so $\boldsymbol\nu_r$ and $\psi$ obey the still-water equations. The position follows from $\dot{\mathbf p}=\mathbf R(\psi)\boldsymbol\nu_r+\mathbf V_c$. In our implementation the only current term in the equations of motion is the encountered-current acceleration $\mathbf R^\top(\nabla\mathbf V)\dot{\mathbf p}$, which vanishes for a uniform field, so the statement holds exactly for the computations of this paper.
+Let $\boldsymbol\nu$ be the body-axis velocity over ground and $\boldsymbol\nu_r=\boldsymbol\nu-(\mathbf Q(\psi)^\top\mathbf V_c,0)$ the water-relative velocity. In the 3-DOF equations the rigid-body terms act on $\boldsymbol\nu$ and all hydrodynamic and control terms on $\boldsymbol\nu_r$. For a constant, uniform current, the rigid-body inertial and Coriolis terms written in $\boldsymbol\nu$ equal those written in $\boldsymbol\nu_r$ \citep[Property~8.1]{fossen2011}, so $\boldsymbol\nu_r$ and $\psi$ obey the still-water equations. The position follows from $\dot{\mathbf p}=\mathbf Q(\psi)\boldsymbol\nu_r+\mathbf V_c$. In our implementation the only current term in the equations of motion is the encountered-current acceleration $\mathbf Q(\psi)^\top(\nabla\mathbf V)\dot{\mathbf p}$, which vanishes for a uniform field, so the statement holds exactly for the computations of this paper.
 \end{proof}
 
 A current therefore acts only through kinematics: the time between two openings a distance $D$ apart is $D/U_g$ with the ground speed $U_g=U+U_c$ (a following current compresses it, an opposing one dilates it), and the hull is skewed against its ground track. Let $\alpha$ and $\chi$ be the directions of the velocity through the water and of the velocity over ground, both relative to the channel, and $\beta_w$ the hydrodynamic drift angle between the heading and the velocity through the water; the angle between the hull and its ground track is $\beta_g=\alpha+\beta_w-\chi$.
@@ -30,5 +48,92 @@ A hull crossing an opening on the course $\chi$ occupies the lateral width $(B\c
 \]
 Let $\mathbf y=\boldsymbol\beta_i\boldsymbol\Lambda\mathbf R=\boldsymbol\beta_i\mathbf M$. Then $\boldsymbol\beta_i\boldsymbol\Lambda\mathbf C_z\boldsymbol\Lambda^\top\boldsymbol\beta_i^\top=\|\mathbf y\|^2$ and $\boldsymbol\beta_i\boldsymbol\Lambda\mathbf P\mathbf C\mathbf a_i^\top=\mathbf y\,\mathbf R^{-1}\mathbf P\mathbf C\mathbf a_i^\top=\mathbf y\,\tilde{\mathbf a}_i^\top$, so that the variance equals $\|\mathbf y+\tilde{\mathbf a}_i\|^2+\mathbf a_i\mathbf C\mathbf a_i^\top-\|\tilde{\mathbf a}_i\|^2+s_i^2$, which is Eq.~\eqref{eq:innov}. Finally, $\|\tilde{\mathbf a}_i\|^2=\mathbf a_i\mathbf C\mathbf P^\top\mathbf C_z^{-1}\mathbf P\mathbf C\mathbf a_i^\top$ is the variance of the best linear estimate of $\mathbf a_i\mathbf W$ from $\hat{\mathbf z}$, so $\mathbf a_i\mathbf C\mathbf a_i^\top-\|\tilde{\mathbf a}_i\|^2$ is the conditional variance of $\mathbf a_i\mathbf W$ given $\hat{\mathbf z}$ and $\kappa_i\ge0$. \hfill$\square$
 
+\section{Proofs of Propositions~\ref{prop:alloc} and~\ref{prop:timing}}\label{app:structure}
+\emph{Proposition~\ref{prop:alloc}.} By Proposition~\ref{prop:innov}, problem~\eqref{eq:socp} with the regulariser is a second-order cone program in $(\mathbf M,t)$. Under strict feasibility strong duality holds, and the Karush--Kuhn--Tucker conditions are necessary and sufficient. Write the cones as $\sigma_i\le(\bar c_i-t)/z$ and $\sigma^\delta_k\le(\delta_{\max}-|\bar\delta_k|)/z_\delta$, with multipliers $u_i\ge0$ and $u^\delta_k\ge0$. Stationarity in $t$ gives $\sum_iu_i=z$, so $\lambda_i=u_i/z$ lie in the simplex. Stationarity in $\mathbf M$, restricted to the causal entries, reads
+\[
+2\rho\,\mathbf M^\star+\sum_i u_i\,\frac{\boldsymbol\beta_i^\top(\tilde{\mathbf a}_i+\boldsymbol\beta_i\mathbf M^\star)}{\sigma_i^\star}+\sum_k u^\delta_k\,\frac{\boldsymbol\gamma_k^\top(\tilde{\mathbf u}_k+\boldsymbol\gamma_k\mathbf M^\star)}{\sigma^{\delta\star}_k}=\mathbf 0 .
+\]
+This is $\nabla\mathcal J(\mathbf M^\star)=\mathbf 0$ for the weights of Eq.~\eqref{eq:alloc} (with $\mu_k=u^\delta_k/z_\delta$; $\sigma^\star>0$ because the sensor-noise terms are positive). $\mathcal J$ is strictly convex, so $\mathbf M^\star$ is its unique minimiser. Each squared norm in $\mathcal J$ is a sum over the columns of $\mathbf M$, and causality restricts each column separately, so $\mathcal J$ separates. \hfill$\square$
+
+\emph{Proposition~\ref{prop:timing}.} By Eq.~\eqref{eq:innov}, $\sigma_i^2-\kappa_i=\sum_r(\tilde a_{ir}+\boldsymbol\beta_i\mathbf M_{:,r})^2$. For $r>p_i$ we have $\tau_r>k_i$. Every term $\beta_{ik}M_{kr}$ then vanishes: $M_{kr}=0$ for $k<\tau_r$ (causality), and $\beta_{ik}=0$ for $k\ge\tau_r>k_i$. These columns therefore contribute exactly $\tilde a_{ir}^2$, and the others contribute at least zero, which gives the first inequality. Because $\mathbf R$ is lower triangular, the first $p_i$ innovations span the same space as the first $p_i$ measurements. Hence $\mathbf a_i\mathbf C\mathbf a_i^\top-\sum_{r\le p_i}\tilde a_{ir}^2$ is the conditional variance of $\mathbf a_i\mathbf W$ given them. \hfill$\square$
+
 \section{Design of the LQG baseline}\label{app:lqg}
 With the policy $\tilde\delta_k=-\mathbf K_k\boldsymbol\xi_k+\mathbf L_k\hat{\mathbf z}$ on the station-wise measurements, every deviation is linear in $(\mathbf W,\mathbf e)$: the state at station $k$ is $\boldsymbol\xi_k=(\mathbf T_k+\boldsymbol\Psi_k^\top\mathbf L)\mathbf W+\boldsymbol\Psi_k^\top\mathbf L\mathbf e$ plus the sensor-noise term, and the rudder deviation has the same form with $(\mathbf U_k,\boldsymbol\Gamma_k)$ in place of $(\mathbf T_k,\boldsymbol\Psi_k^\top)$. The quadratic cost $\sum_k\mathbb E[\boldsymbol\xi_k^\top\mathbf Q\boldsymbol\xi_k+r\tilde\delta_k^2]$ is therefore a weighted sum of terms $\mathbf y\mathbf C\mathbf y^\top+\eta^2\|\mathbf y-\mathbf a\|^2$ with $\mathbf y=\mathbf a+\mathbf b\mathbf L$, one per weighted state component, station and rudder deviation, plus a constant. As in the proof of Proposition~\ref{prop:innov}, each term equals $\|\mathbf a\mathbf R-\eta^2(\mathbf R^{-1}\mathbf a^\top)^\top+\mathbf b\mathbf M\|^2$ plus a constant, with $\mathbf R\mathbf R^\top=\mathbf C+\eta^2\mathbf I$ and $\mathbf M=\mathbf L\mathbf R$. The cost is thus a sum of squared Euclidean norms of row vectors affine in $\mathbf M$, and it separates into one least-squares problem per column of $\mathbf M$, i.e.\ per measured quantity, over the intervals that the causality constraint allows to use it. With the tracking law fixed, the result is the optimal causal linear feedback on the measured current for this cost in the linearised model; with exact state measurements and tracking gains computed for the same cost and discretisation, it would be the linear--quadratic--Gaussian controller of the linearised passage (separation principle).
+
+\section{Supplementary results}\label{app:supp}
+\paragraph{Between-bridge rotation at St.~Louis}
+We fitted maximum-likelihood models of the lane-averaged cross-channel residuals to the three surveys. The models combine a global rotation, a rotation that varies along the reach (squared-exponential, standard deviation $\sigma_m$, length $\ell_m$) and a short-range field. The fits use three non-overlapping lanes and two independent survey pairs at a time, because the third pair is the sum of the other two (\texttt{experiments/v2/calib\_rotation\_scale.py}):
+\begin{itemize}
+\item pairs 2016--2020 and 2020--2024: $\sigma_m=2.4^\circ$, $\ell_m=200$~m, no global part;
+\item pairs 2016--2024 and 2020--2024: $\sigma_m=1.8^\circ$, $\ell_m=150$~m, global $0.9^\circ$;
+\item pairs 2016--2020 and 2016--2024: $\sigma_m=1.6^\circ$, $\ell_m=200$~m, no global part.
+\end{itemize}
+Against a single global rotation, the likelihood ratios have parametric-bootstrap $p$-values of 0.045, 0.030 and 0.17. The evidence for a rotation that changes between the bridges is therefore moderate.
+
+\paragraph{Error-model structure}
+Table~\ref{tab:followup} re-designs every navigator with this between-bridge model, out of sample (fitted without the true survey), and sails the 192 real-error configurations again. The predicted risk becomes honest for most designs (observed / predicted 0.5--0.9 for five of seven). The failures fall for the designs that rely most on the model's structure: CC-LQG from 107 to 32 (fewer in all three survey pairs; fewer in 12 configurations, more in 2), HIST-RCP from 100 to 58 (all three pairs; 15 and 6 configurations), HFB from 116 to 57 (two pairs; 16 and 4) and LQG from 101 to 82. They rise for RCP (22 to 34, in two of the three survey pairs), FUS-RCP (47 to 58) and POL (31 to 50). Only CC-LQG's change meets the acceptance rule of Section~\ref{sec:experiments}. With this model RCP and CC-LQG tie (34 and 32 failures; configurations 5:4, $p=1$), and RCP's lead over LQG (82) and HFB (57) holds in most survey pairs but is not significant ($p=0.06$ and 0.09). RCP's lead on real errors is therefore tied to its coherent design model. In a synthetic test with a rotation of $2.3^\circ$ varying over 200~m, every design failed more often than under a global rotation of the same size, and RCP and FUS-RCP failed least whichever model they used:
+\begin{itemize}
+\item RCP 13 and 10 failures in 300 runs (coherent model, correct model);
+\item FUS-RCP 10 and 6;
+\item LQG 52 and 35;
+\item HFB 54 and 42;
+\item HIST-RCP 24 and 18.
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\caption{Real survey errors with the coherent error model of Section~\ref{sec:calib} and with the between-bridge model: failures in 1,920 runs and observed / predicted failures.}\label{tab:followup}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Failures} & \multicolumn{2}{c}{Observed / predicted} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Navigator & coherent & between-bridge & coherent & between-bridge \\
+\midrule
+RCP & 22 & 34 & 1.83 & 0.81 \\
+FUS-RCP & 47 & 58 & 22.7 & 2.38 \\
+HIST-RCP & 100 & 58 & 3.27 & 0.78 \\
+LQG & 101 & 82 & 1.91 & 0.91 \\
+HFB & 116 & 57 & 2.31 & 0.56 \\
+POL & 31 & 50 & 2.32 & 2.81 \\
+CC-LQG & 107 & 32 & 2.32 & 0.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{St.~Louis harbour}
+At the real reach (Fig.~\ref{fig:stl}a), the GMS sailed each measured field downbound and upbound at its measured strength, and downbound at 1.5 times that strength (a high-water condition; the river is closed to upbound traffic at such stages), with 100 runs each. The surveys cover the Poplar Street bridge and the approach to the MacArthur bridge; at the MLK and Eads bridges, 1.3~km upstream, the field is the nearest measured cross-section held constant, so only the measured bridges are evaluated. In the statistical test the navigator knows the survey of the day and the true current is perturbed with the calibrated model (isotropic, since the sailing line is curved). In the survey-swap test it plans with one survey, rescaled to the mean speed of another, and sails in the measured field of the other (six ordered pairs, both directions, 20 runs each), with an error model calibrated without the true survey. No navigator touched a pier: the navigation spans at St.~Louis are several times wider than the ship. The only failures are unfinished upbound passages of the chance-constrained plan, which is limited by propulsion.
+
+\paragraph{Margin budget} Table~\ref{tab:budget} gives the terms of Eq.~\eqref{eq:budget} behind Fig.~\ref{fig:limits}.
+
+\begin{table}[h]
+\centering\small
+\caption{Margin budget of Eq.~\eqref{eq:budget} on RCP's plans ($D=3L$, $\Delta=0.5L$, $W=4B$; risk-calibrated clearances in m, $z=2$): RCP with and without the rudder reserve, the perfect-information bound $\mathcal B$ of the measured current, the actuation and timing gaps, the timing gap of the drift history (with its model-error allowance), and the shortfall of the best hand-tuned H2 weighting (--: not evaluated). The structure gap is 0.00 in every scene. The cone program is re-solved here for the converged plan without the regularisation of the SCP; the deployed policies lie up to 0.4~m (GMS) and 0.6~m (tanker) below $m^\star(z_\delta)$.}\label{tab:budget}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& \multicolumn{5}{c}{measured current} & drift history & weighting \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-7}\cmidrule(l){8-8}
+scene & $m^\star(z_\delta)$ & $m^\star(\infty)$ & $\mathcal B$ & $A$ & $T$ & $T$ & shortfall \\
+\midrule
+GMS, $U_c/U=0$ & 11.78 & 11.78 & 11.78 & 0.00 & 0.00 & 0.33 & 0.31 \\
+GMS, $-0.3$ & 11.99 & 12.00 & 12.03 & 0.01 & 0.02 & 1.00 & 1.60 \\
+GMS, $+0.4$ & 8.44 & 8.80 & 8.82 & 0.36 & 0.01 & 0.73 & 1.09 \\
+GMS, $+0.8$ & 1.98 & 3.18 & 3.19 & 1.20 & 0.01 & 1.02 & 2.17 \\
+GMS, $+0.95$ & $-0.71$ & 0.78 & 0.79 & 1.49 & 0.01 & 1.08 & 2.69 \\
+KVLCC2, $+0.4$ & 41.65 & 42.27 & 42.28 & 0.62 & 0.01 & 0.72 & -- \\
+KVLCC2, $+0.8$ & 26.79 & 28.59 & 28.60 & 1.80 & 0.01 & 0.93 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Error components} Table~\ref{tab:diag} reports how often the tracked nominal plan fails under each component of the current error alone and under all of them, with the closed-form prediction. The prediction agrees to within a few per cent except upbound with all components, where the tracker cannot follow the plan's loop (Section~\ref{sec:failure}).
+
+\begin{table}[h]
+\centering\small
+\caption{Failure rate (\%) of nominal max--min plans tracked by the time-varying LQR (GMS, $D=3L$, $\Delta=0.5L$, $W=4B$) under each component of the calibrated current error; sim.: nonlinear simulation (100 runs); pred.: closed form.}\label{tab:diag}
+\maybetab{tab_rcp_diag}
+\end{table}
+
+\paragraph{Physically simulated flows}
+We also simulated the time-averaged shallow-water flow of a straight two-bridge reach (ANUGA 4.2), with the geometry of the benchmark scene ($D=3L$, $\Delta=0.5L$, $W=4B$). There were three scenarios: section-mean current $0.40U$ and $0.50U$ downbound and $0.30U$ upbound, about 1.55 times that in the spans. Each scenario has a forecast and 12 ensemble members with perturbed discharge (10\,\%), inflow skew, Manning roughness (0.025--0.035) and river bed (shoals and scour, standard deviation 1~m).
+
+Fitted to the members, the forecast errors are a speed scale of 10--16\,\% and a rotation of 1.5--2.3$^\circ$ that varies over 100--125~m, with no global part. One of 4,104 simulated passages of 12 navigators failed, and the tracked nominal plan had none. The pooled 5\,\% clearance ranged from 0.8~m (V1) to 5.2--5.3~m (RCP), but its order varied by scenario. In these moderate flows the choice of design matters little, consistent with Section~\ref{sec:failure}: the physically generated errors lack the reach-wide rotation that makes passages fail.

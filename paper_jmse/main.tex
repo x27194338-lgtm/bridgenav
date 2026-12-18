@@ -1,0 +1,94 @@
+\documentclass[jmse,article,submit,pdftex,moreauthors]{Definitions/mdpi}
+% Journal of Marine Science and Engineering (MDPI), official template MDPI_template_ACS.zip (15 Dec 2026).
+% Build: python scripts/build_paper.py --paper paper_jmse   (figures: experiments/v2/figures_v3.py -> figs/)
+\usepackage{amssymb}
+% Latin Modern for the sans-serif (line numbers) and typewriter (file names) families: outline (Type 1) fonts
+% instead of the bitmap EC fonts that MiKTeX substitutes when cm-super is not installed
+\renewcommand{\sfdefault}{lmss}
+\renewcommand{\ttdefault}{lmtt}
+\newcommand{\maybetab}[1]{\IfFileExists{figures/#1.tex}{\input{figures/#1.tex}}{\fbox{Table pending: \texttt{\detokenize{#1}}}}}
+\IfFileExists{rcp_macros.tex}{\input{rcp_macros}}{\input{rcp_macros_pending}}
+\firstpage{1}
+\makeatletter
+\setcounter{page}{\@firstpage}
+\makeatother
+\MSidnumber{0}
+\pubvolume{1}
+\articlenumber{0}
+\pubyear{2027}
+\copyrightyear{2027}
+\datereceived{}
+\datedecision{ }
+\dateaccepted{}
+\datepublished{}
+\Title{Risk-Calibrated Passage Planning for Ships through Consecutive Bridge Openings: Joint Design of Plan and Feedback on the Measured River Current}
+\Author{Firstname Lastname $^{1,}$*}
+\AuthorNames{Firstname Lastname}
+\address{$^{1}$ \quad Affiliation to be completed by the authors}
+\corres{Correspondence: to be completed by the authors}
+\abstract{Where consecutive bridge openings are laterally offset, a ship must shift sideways between narrow spans while a following current shortens the time for this manoeuvre and increases the crab angle of the hull; the error of the predicted current, largely coherent along the reach, causes a drift that a tracking controller corrects only after it has appeared. We propose risk-calibrated passage planning (RCP), which designs the nominal passage jointly with a causal linear feedback on the current measured on board, maximising the clearance that every hull-to-pier distance keeps with a prescribed probability in a linearised closed-loop model. The design reduces to second-order cone programs within sequential convex programming and comes with a closed-form bound on what such feedback can achieve. In 23 simulated two-bridge scenes with an inland vessel and a tanker and model-drawn current errors, RCP kept a larger 5\,\% clearance quantile than H2-optimal and state-history feedback on a max--min plan and a plan tightened around the H2 feedback in 18--21 scenes, and in one scene it raised the following current passable with at most 5\,\% failures from 0.64--0.71 to 0.83 of the ship's speed. Under measured survey-to-survey errors from St.~Louis it failed in 22 of 1,920 passages against 101--116, a result resting on two independent survey differences. A speed-log error of $+2\,\%$ and $+1^\circ$ removed the advantage unless the log errors were modelled.}
+\keyword{bridge allision; inland navigation; autonomous ships; river current uncertainty; chance constraints; disturbance feedback; stochastic optimal control; sequential convex programming}
+\begin{document}
+\typeout{MEASURE TEXTWIDTH=\the\textwidth\space FULL=\the\fulllength\space EXTRA=\the\extralength\space TEXTHEIGHT=\the\textheight}
+\input{sections/01_intro}
+\input{sections/02_related}
+\input{sections/03_problem}
+\input{sections/05_method}
+\input{sections/06_experiments}
+\input{sections/07_results}
+\input{sections/08_discussion}
+\input{sections/09_conclusion}
+
+\vspace{6pt}
+
+\authorcontributions{To be completed by the authors.}
+\funding{To be completed by the authors.}
+\institutionalreview{Not applicable.}
+\informedconsent{Not applicable.}
+\dataavailability{All inputs are public: the USACE Inland ENC cell U37UM155 \citep{usace2026ienc} and the USGS depth-averaged ADCP velocities of May 2016, August 2020 and May 2024 and the multibeam bathymetry of May 2024 \citep{huizinga2017data,huizinga2022data,rivers2026data}. The code, configurations, seeds and analysis scripts that regenerate every number, table and figure (among them \texttt{experiments/v2/paper\_tables.py} for the tables, \texttt{experiments/v2/figures\_v3.py} and \texttt{experiments/v2/blender} for the figures, and \texttt{experiments/v2/method\_theory.py} for the closed-form analyses), together with the archived analysis plans, are available to the editor and reviewers on request and will be deposited in a public repository with a persistent identifier on acceptance.}
+\acknowledgments{To be completed by the authors, including the disclosure of any use of generative AI tools that the journal's policy requires.}
+\conflictsofinterest{The authors declare no conflicts of interest.}
+\abbreviations{Abbreviations}{%
+The following abbreviations are used in this manuscript:\\
+
+\noindent
+\begin{tabular}{@{}ll}
+ADCP & acoustic Doppler current profiler\\
+AIS & automatic identification system\\
+CC-LQG & SCP plan tightened around the fixed LQG feedback\\
+CCP & SCP plan for the risk under tracking alone (ablation)\\
+ENC & electronic navigational chart\\
+FUS-RCP & feedback on current and state history on RCP's plan\\
+FUS-V1 & FUS-RCP's feedback on the tracked plan (ablation)\\
+GMS & Gro\ss motorg\"uterschiff (large inland motor cargo vessel)\\
+GNSS & global navigation satellite system\\
+H2 & H2-optimal (quadratic-cost) feedback design\\
+HFB & feedback on the state history on the tracked plan\\
+HIST-RCP & feedback on the state history on RCP's plan\\
+ILOS & integral line-of-sight guidance\\
+IMO & International Maritime Organization\\
+KVLCC2 & KRISO very large crude carrier 2\\
+LQG & tracked plan with H2-optimal current feedback\\
+LQR & linear--quadratic regulator\\
+MMG & Manoeuvring Modelling Group (model structure)\\
+MPC, SMPC & model predictive control, stochastic MPC\\
+NLP & nonlinear program\\
+POL, POL0 & RCP's feedback on the tracked plan; on the SCP plan\\
+RCP & risk-calibrated passage planning\\
+RCP0 & SCP nominal plan without current feedback (ablation)\\
+RH-CE & receding-horizon certainty-equivalent re-planning\\
+SCP & sequential convex programming\\
+SOCP & second-order cone program\\
+USACE, USGS & U.S. Army Corps of Engineers, U.S. Geological Survey\\
+V1 & tracked max--min plan (V1-STIFF, V1-LQI: other trackers)
+\end{tabular}
+}
+\appendixtitles{yes}
+\appendixstart
+\appendix
+\input{sections/appendix_a}
+\begin{adjustwidth}{-\extralength}{0cm}
+\reftitle{References}
+\bibliography{refs}
+\end{adjustwidth}
+\end{document}

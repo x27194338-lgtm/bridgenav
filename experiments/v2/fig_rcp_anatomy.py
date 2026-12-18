@@ -161,15 +161,15 @@ def main():
         P = np.asarray(P)
         if np.abs(P[:, 1]).min() < 150:
             ax.fill(xs(P[:, 0]), P[:, 1], color=fs.INK, lw=0)
-    ax.plot(xs(plan_v1.s), plan_v1.X[:, 0], color=fs.CAT[1], label="nominal max--min plan (v1)")
+    ax.plot(xs(plan_v1.s), plan_v1.X[:, 0], color=fs.INK2, ls=(0, (1.2, 1.6)), lw=1.2, label="nominal max--min plan (V1)")
     ax.plot(xs(plan.s), plan.X[:, 0], color=fs.CAT[0], label="RCP plan")
     ax.set_ylabel("$n$ (m)")
     ax.set_ylim(-60, 120)
-    ax.legend(loc="lower right", fontsize=6.5, ncol=2)          # free area below the second opening
+    ax.legend(loc="upper left", fontsize=6.5, ncol=2)           # free area above the approach
     ax.set_title("(a) nominal plans and piers", loc="left", fontsize=8)
     ax = axs[1]
-    ax.plot(xs(plan_v1.s), sd1, color=fs.CAT[1], label="V1: v1 plan, tracker")
-    ax.plot(xs(plan_v1.s), sd_lqg, color=fs.CAT[2], label="LQG: v1 plan, tracker + H2 current feedback")
+    ax.plot(xs(plan_v1.s), sd1, color=fs.INK2, ls=(0, (1.2, 1.6)), lw=1.2, label="V1: nominal plan, tracker")
+    ax.plot(xs(plan_v1.s), sd_lqg, color=fs.CAT[1], label="LQG: nominal plan, tracker + H2 current feedback")
     ax.plot(xs(plan.s), sd2, color=fs.CAT[0], label="RCP: plan, tracker + risk-optimal current feedback")
     ax.set_ylabel("sd of $n$ (m)")
     ax.set_ylim(bottom=0)
@@ -178,19 +178,14 @@ def main():
     ax = axs[2]
     def dev(run, pl_s, pl_n):
         return run["N"] - np.interp(run["S"], pl_s, pl_n)
-    ax.plot(xs(run1["S"]), dev(run1, plan_v1.s, plan_v1.X[:, 0]), color=fs.CAT[1],
-            label=f"v1 (min. clearance {run1['clr']:.1f} m)")
+    ax.plot(xs(run1["S"]), dev(run1, plan_v1.s, plan_v1.X[:, 0]), color=fs.INK2, ls=(0, (1.2, 1.6)), lw=1.2,
+            label=f"V1 (min. clearance {run1['clr']:.1f} m)")
     ax.plot(xs(run2["S"]), dev(run2, plan.s, plan.X[:, 0]), color=fs.CAT[0],
             label=f"RCP (min. clearance {run2['clr']:.1f} m)")
     ax.axhline(0, color=fs.AXIS, lw=0.6)
     ax.set_ylabel("deviation (m)")
     ax.legend(loc="upper left", fontsize=6.5, ncol=2)
     ax.set_title("(c) one perturbed passage: lateral deviation from the plan", loc="left", fontsize=8)
-    ax2 = ax.twinx()
-    ax2.spines["right"].set_visible(True)
-    ax2.plot(xs(run2["S"]), run2["wn"], color=fs.INK2, lw=0.8, ls=(0, (3, 2)))
-    ax2.set_ylabel("cross-current\nerror (m/s)", color=fs.INK2, fontsize=7)
-    ax2.grid(False)
     ax = axs[3]
     m = s_blocks < s2
     ax.bar(xs(s_blocks[m]), kern[m], width=0.8 * b * rp.cfg.ds / L, color=fs.CAT[0])

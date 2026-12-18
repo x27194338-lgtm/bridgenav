@@ -1,0 +1,160 @@
+\section{Results}\label{sec:results}
+% Numbers: manuscript/evidence/paper_tables.md (experiments/v2/paper_tables.py), envelope_ci.md, method_theory_gms.md,
+% method_theory_kvlcc2.md, review_checks.md; results/v2/info_summary/info_report.md; results/v2/followup_summary/followup_report.md.
+
+\subsection{RCP against each class of method, and the contribution of its elements}\label{sec:res:bench}
+RCP failed in 5 of 2,300 benchmark runs (0.22\,\%), all of them tanker runs. Because the failures of all navigators concentrate in few scenes (in 13 of the 23, no navigator with current feedback fails), the broad evidence is the tail clearance (Figure~\ref{fig:bench}). RCP's 5\,\% clearance quantile exceeds that of LQG in 21 scenes, of CC-LQG in 19, of HFB in 18 and of RH-CE in all seven in which it was run; the median gains over all scenes are 1.7, 1.1 and 0.6~m against the first three. It is lower in at most four scenes against any competitor (sign tests $p\le0.005$; RH-CE $p=0.016$), all of them tanker scenes and most with $D=2L$. One of HFB's 18 scenes is the upbound scene in which its feedback design was infeasible; without it, RCP is higher in 17 of 22 scenes and lower in 4.
+\begin{figure}[!t]
+\centering
+\includegraphics{figs/fig5}
+\caption{RCP's gain in the 5\,\% quantile of the minimum clearance over each competitor, one point per scene (23 scenes; RH-CE$^*$: the seven GMS scenes in which it was run); filled: inland vessel (GMS), open: tanker (KVLCC2); blue: RCP higher, grey: RCP lower, by more than 0.05~m (light grey: within 0.05~m); bar: median. Numbers: scenes higher\,:\,lower. Figure~\ref{fig:benchmatrix} gives every scene, including the baselines.\label{fig:bench}}
+\end{figure}
+
+Counted run by run (Table~\ref{tab:bench}), each competitor failed more often in runs that RCP passed than the reverse: LQG in 27 runs against 5 (Holm-adjusted $p=6\times10^{-4}$), CC-LQG in 18 against 5 ($p=0.04$), HFB in 37 against 5 ($p=3\times10^{-6}$; 23 against 5 without the scene in which it sailed as V1), and RH-CE in 6 of 175 runs against none ($p=0.03$, unadjusted). These counts rest on few scenes. One scene (GMS, $D=3L$, $0.8U$, that of Figures~\ref{fig:passages} and~\ref{fig:concept}) holds 16 of the 27 runs failed only by LQG, 15 of the 18 failed only by CC-LQG and all six of RH-CE's failures; without it, LQG and RCP fail in 11 and 5 runs that the other passes ($p=0.21$). On the tanker, RCP failed five times and LQG once, and a bootstrap over scenes gives a 95\,\% interval of $[-3,60]$ for the difference between LQG's and RCP's failures. The failure counts thus show where RCP's advantage lies more than how general it is.
+\begin{table}[!t]
+\centering\small
+\caption{Benchmark: 23 feasible scenes $\times$ 100 paired runs (RH-CE: 7 GMS scenes $\times$ 25 runs). Failures; runs failed only by the navigator or only by RCP; exact McNemar $p$, Holm-adjusted over the 13 comparisons with RCP in the table; scenes in which RCP's 5\,\% clearance quantile is higher or lower than the navigator's by more than 0.05~m.}\label{tab:bench}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Navigator & Failures & Only nav. & Only RCP & $p$ & RCP higher & RCP lower \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Competitors}} \\
+LQG & 27 & 27 & 5 & $6\times10^{-4}$ & 21 & 2 \\
+CC-LQG & 18 & 18 & 5 & 0.04 & 19 & 3 \\
+RH-CE$^a$ & 6 & 6 & 0 & 0.03$^b$ & 7 & 0 \\
+HFB$^c$ & 37 & 37 & 5 & $3\times10^{-6}$ & 18 & 4 \\
+\multicolumn{7}{@{}l}{\emph{Proposed}} \\
+\textbf{RCP} & \textbf{5} & -- & -- & -- & -- & -- \\
+FUS-RCP & 5 & 1 & 1 & 1 & 5 & 17 \\
+\multicolumn{7}{@{}l}{\emph{Baselines and ablations}} \\
+V1 & 193 & 191 & 3 & $<10^{-50}$ & 22 & 1 \\
+V1-STIFF & 125 & 123 & 3 & $6\times10^{-32}$ & 22 & 1 \\
+V1-LQI & 256 & 255 & 4 & $<10^{-50}$ & 22 & 1 \\
+ILOS & 1173 & 1168 & 0 & $<10^{-50}$ & 23 & 0 \\
+RCP0, CCP & 152, 152 & 150, 150 & 3, 3 & $<10^{-38}$ & 21, 22 & 2, 1 \\
+POL & 61 & 60 & 4 & $5\times10^{-13}$ & 14 & 9 \\
+POL0 & 16 & 15 & 4 & 0.06 & 12 & 6 \\
+HIST-RCP & 3 & 2 & 4 & 1 & 13 & 9 \\
+\bottomrule
+\multicolumn{7}{@{}p{0.97\linewidth}@{}}{\footnotesize $^a$ 175 runs in the seven GMS scenes with $D\le3L$. $^b$ Unadjusted. $^c$ Includes the 14 failures of the scene GMS, $D=3L$, $-0.3U$, in which HFB's feedback design was infeasible and it sailed as V1; without this scene, 23 runs failed only by HFB ($p=9\times10^{-4}$, unadjusted), and RCP is higher in 17 of 22 scenes and lower in 4.}
+\end{tabular}
+\end{table}
+
+The ablations separate the elements of RCP in part (Table~\ref{tab:bench}).
+\begin{itemize}
+\item \emph{Information.} Feeding back the current error removes most failures. With the measured current, the failures fall from 193 (V1) to 27 (LQG) on the same plan, far more than with a stiffer tracking controller (125) or integral action (256); with the state history instead, they fall to 37 on the tracked plan (HFB; 23 where its feedback was active) and to 3 on RCP's plan (HIST-RCP). Without either, a better plan helps little: the SCP's max--min plan (RCP0) and a plan optimised for the risk under the tracking controller alone (CCP) both fail 152 times. Under errors drawn from the model, the state history on a suitable plan thus anticipates the error as well as the measured current does; the difference between the two sources appears under measured errors (Section~\ref{sec:res:semireal}).
+\item \emph{Feedback objective.} On the same tracked plan, replacing the H2 design by the risk-optimal design with its rudder reserve (POL instead of LQG) helps downbound, where POL and LQG fail in 3 and 22 runs that the other passes, and hurts upbound, where the risk-optimal gains saturate the rudder on the looping plans of the multi-start solver (54 against 1). FUS-RCP's feedback on the same plans (FUS-V1) fails 50 times.
+\item \emph{Plan.} The risk-optimal feedback depends on the plan it runs on: it fails 61 times on the tracked plan (POL, mostly on the upbound loops), 16 times on the SCP's nominal plan fixed before the feedback is designed (POL0), and 5 times when designed jointly with its plan (RCP). The difference between POL0 and RCP is not significant ($p=0.06$); all 15 runs failed only by POL0 lie in the scene of Figure~\ref{fig:passages}.
+\item \emph{Tightening around a fixed feedback.} CC-LQG keeps a larger 5\,\% clearance quantile than LQG in 17 scenes and a smaller one in 3 (sign test $p=0.003$), but fails in 18 runs against 27 (discordant runs 12 against 21, unadjusted $p=0.16$). Its plan adapts to the H2 feedback, while the feedback keeps the H2 distribution of its corrections (Section~\ref{sec:res:theory}).
+\item \emph{Variants.} FUS-RCP and HIST-RCP fail as rarely as RCP (5 and 3 times). FUS-RCP has the higher tail clearance in 17 scenes and the lower in 5 ($p=0.017$), contrary to the pre-specified expectation of no difference; because it also feeds back the state history and uses per-station gains, the comparison does not isolate the effect of modelling the log errors.
+\end{itemize}
+
+\subsection{Operating envelope and opening width}\label{sec:res:envelope}
+Figure~\ref{fig:envelope} expresses the comparison as an operating limit. In the GMS scene with $D=3L$ and openings four beams wide, the strongest following current before a design fails in more than 5\,\% of the runs is $0.64U$ for LQG, $0.67U$ for CC-LQG, $0.71U$ for RH-CE and HFB, and $0.83U$ for RCP (95\,\% interval 0.81--0.85$U$). RCP's envelope exceeds each competitor's with a posterior probability of at least 0.98 and is not separated from those of its variants (HIST-RCP $0.82U$, FUS-RCP $0.84U$). For this ship, RCP raises the following current passable with at most 5\,\% failures from 1.8--2.0~m/s to 2.3~m/s. At $0.8U$ it passed all 100 runs (95\,\% interval of the failure rate 0--3.6\,\%), while LQG failed 16, CC-LQG 15, HFB 12, RH-CE 6 of 25 and the tracked plan 48. The ablations attribute most of the gain to the risk-optimal feedback with its rudder reserve: on the tracked plan, POL reaches $0.80U$ against LQG's $0.64U$. On the SCP's nominal plan fixed first (POL0) the same kind of feedback reaches $0.73U$, and designed jointly with its plan $0.83U$; the posterior probabilities that RCP's envelope is higher than POL's and POL0's are 0.97 and 0.98, and the comparison with POL also includes the change from per-station to block gains. A 1\,\% envelope cannot be resolved with 100 runs per point. Without simulation, the closed-form model predicted the 5\,\% envelopes to within $0.03U$ for LQG, HFB, POL, RCP and FUS-RCP (optimistically for the last two) and $0.05U$ too low for HIST-RCP. These envelopes belong to one scene, with the true current drawn from the planners' error model.
+\begin{figure}[!t]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics{figs/fig6}
+\end{adjustwidth}
+\caption{Operating envelope in the GMS scene with $D=3L$ and openings four beams wide. (\textbf{a}) Strongest following current before more than 5\,\% of the passages fail: simulated (bar; 100 runs per point, $^*$25), its 95\,\% interval from Jeffreys-posterior draws (line; no left cap where the interval reaches the lowest current run) and the closed-form prediction (diamond); shading: RCP's interval; upper axis in m/s for this ship. (\textbf{b}) Failed passages against the current for RCP, with its 95\,\% Clopper--Pearson band, and for the four competitors (grey; dashed: RH-CE); zero failures are plotted at zero.\label{fig:envelope}}
+\end{figure}
+
+Where the openings are narrower, no design helps. At $0.8U$ and $W=3B$, every design fails in 74--99\,\% of the runs, RCP more often than LQG (90\,\% against 74\,\%), and the anticipative bound of the measured current on RCP's plan is negative ($-0.32$~m): no linear feedback on these measurements can keep the $2\sigma$ margin with this plan and tracking controller. At $3.5B$ the bound is positive ($+0.86$~m), and the risk-optimal designs separate from LQG (failures FUS-RCP 12\,\%, RCP 19\,\%, LQG 43\,\%). A positive bound is necessary but not sufficient: at $3.5B$ RCP's own risk-calibrated clearance is negative ($-0.65$~m deployed, $-0.35$~m re-solved), so its own prediction states that the target is missed.
+
+\subsection{Why RCP gains and what limits it}\label{sec:res:theory}
+This subsection is analytic: Propositions~\ref{prop:alloc} and~\ref{prop:timing} were evaluated in closed form on RCP's converged plans in the 20 GMS scenes of the benchmark and the sweeps that have a passage, and in the 12 tanker scenes of the benchmark. The cone program~\eqref{eq:socp} is re-solved on each plan with per-station gains and the same small regulariser as in the SCP ($\rho=10^{-4}$, which Proposition~\ref{prop:alloc} requires); the deployed policies, with two-station blocks, lie up to 0.4~m (GMS) and 0.6~m (tanker) below this optimum (Table~\ref{tab:budget}). As a check of Proposition~\ref{prop:alloc}, the solution of~\eqref{eq:socp} coincides with the weighted H2 policy to a relative difference below $10^{-3}$ in every scene.
+
+\subsubsection{Allocation of the correction}
+\begin{figure}[!t]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics{figs/fig7}
+\end{adjustwidth}
+\caption{The policy of Figure~\ref{fig:concept} in the realisation in which the tracked plan first touches the second bridge. (\textbf{a}) Cross-channel current error at the vessel along RCP's track; dots: stations measured before the correction applied half a ship length before the second bridge (dashed line). (\textbf{b}) Drift: lateral deviation of each navigator from its own plan; for RCP this is the largest of the 100 realisations at the second bridge (9.1~m; simulated standard deviation 3.5~m). (\textbf{c}) Weights of the measured error in that correction, in rudder angle per m/s, for RCP (bars) and for the H2-optimal design with LQG's weights on RCP's plan (squares); the 32 earlier stations, not shown, carry $-7.3$ to $3.6^\circ$ per m/s for RCP and $-1.6$ to $0.4^\circ$ for H2, apart from the first measurement ($-19^\circ$ and $-3.5^\circ$). (\textbf{d}) Closed-form standard deviation of the lateral offset on RCP's plan for the tracking controller alone, H2 and RCP.\label{fig:policy}}
+\end{figure}
+Figure~\ref{fig:policy} follows the policy through one realisation. The vessel measures the error before it drifts (Figure~\ref{fig:policy}a,b). The correction applied before the second bridge weights the measurements made between the bridges positively and partly reverses its response to those made around the first bridge, whereas the H2 feedback on the same measurements weights the earlier stations almost uniformly and weakly and reacts strongly only to the last two (Figure~\ref{fig:policy}c); RCP's dispersion is smallest at the piers (Figure~\ref{fig:policy}d). Few clearance constraints are active at the optimum (1--10 of the 1,376 in the GMS scenes), whereas in currents of $0.4U$ and more the rudder reserve is active in 56--71 of the 84--98 control intervals, mostly on the approach and between the bridges.
+
+A designer who weights the same H2 problem by hand does not recover this allocation. With equal weights on all clearance constraints or on the active ones only, and one or three rudder-weight parameters tuned by an oracle within the reserve, the best weighting falls 0.2--0.3~m short of RCP in still water, 0.6--1.6~m at $-0.3U$ and $+0.4U$, and 2.0--2.7~m at 0.8--0.95$U$ (closed form; not simulated). The H2 feedback with LQG's weights on the same plan and measurements falls 0.9--4.1~m short (tanker 0.8--5.1~m) and violates the reserve in most scenes from $0.5U$. Within the linearised model, RCP's gain over designs with the same measurements thus comes from how it distributes the limited rudder among the clearances that decide the passage, and it grows with the current.
+
+\subsubsection{What limits RCP}
+\begin{figure}[!t]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics{figs/fig8}
+\end{adjustwidth}
+\caption{Risk-calibrated clearance on RCP's plans in closed form, (\textbf{a}) inland vessel and (\textbf{b}) tanker, $D=3L$: the anticipative bound of the measured current (Proposition~\ref{prop:timing}), RCP's cone program re-solved on its plan with per-station gains (shaded: the cost of its rudder reserve; without the reserve it lies within 0.04~m of the bound; the deployed feedback lies up to 0.5~m lower, Table~\ref{tab:budget}), the same design on the state history (HIST-RCP), and the H2 feedback with LQG's weights on the same plan. Below zero (grey) the risk target is not met. The bound is conditional on the linearised model, the plan, the tracking controller and the information set.\label{fig:limits}}
+\end{figure}
+With the measured current, the timing gap of Equation~\eqref{eq:budget} is at most 0.04~m (tanker 0.01~m) and the structure gap is zero (Figure~\ref{fig:limits}, Table~\ref{tab:budget}). Both are close to zero for structural reasons: the measured current observes the disturbance itself, one station late, and only a few clearance constraints are active against many free gains. The informative terms are the cost of the rudder reserve and, for the state history, the timing gap. The reserve costs nothing in still water, 0.3--0.4~m at $0.4U$ and 1.2--1.5~m at 0.8--0.95$U$ for the GMS, and 0.6--0.7~m at $0.4U$ and 1.4--2.0~m at $0.8U$ for the slow-turning tanker. The deployed feedback, with two-station blocks, lies a further 0.02--0.35~m (GMS) and 0.15--0.49~m (tanker) below the re-solved one in these scenes, about as much as the reserve costs at $0.4U$. For a given plan and tracking controller, a linear feedback with per-station gains on the same measurements can therefore gain at most the cost of the reserve over the re-solved design; further margin requires better information, which raises the bound, or more actuation. A different tracking controller or a nonlinear policy lies outside this statement.
+
+\subsubsection{Measured current or state history}
+The same design on the purified state history loses 0.3--1.1~m to timing, and its causal bound is below that of the measured current in every scene. This depends on the allowance for model error that the history designs need: with exact purification the state history would carry slightly more information (causal bounds 0.1--0.5~m higher), and in currents the measured current gives the better bound once the purification error exceeds about 0.2--0.35~m and 0.2--$0.35^\circ$ (tanker 0.3--0.65), well below the allowance with which the history design failed least. The measured current thus provides no more information than an exactly purified state history, but information that does not depend on the ship's dynamics model and therefore arrives in time. The history's timing loss peaks for errors correlated over 100--200~m, the scale of the bridge spacing, which is where the measured errors of the next subsection separate the two sources.
+
+\subsection{Measured survey-to-survey errors}\label{sec:res:semireal}
+In the 192 configurations with measured errors (Table~\ref{tab:semireal}), RCP failed in 22 of 1,920 runs, against 101 for LQG, 107 for CC-LQG and 116 for HFB. It had fewer failures than each of the three in every survey pair, and the configuration-level sign tests give $p\le0.017$ (configurations with more : fewer failures than RCP: LQG 17:5, CC-LQG 16:3, HFB 19:3), so the acceptance rule is met. Twenty of the failures of LQG and HFB come from two configurations in which V1's planner found no plan, and in which RCP failed 3 times and CC-LQG 19 times; without them, RCP failed 19 times in 1,900 runs against 81, 88 and 96 ($p\le0.041$). The errors, however, derive from only two independent survey differences.
+
+The plan on which the risk-optimal feedback runs matters again. On the SCP's nominal plan fixed first (POL0) it failed 106 times (17:2 configurations, more failures than RCP in every pair), possibly because that plan uses more rudder (mean peak rudder 27$^\circ$ against 22$^\circ$ for the tracked plan in the benchmark) and leaves less for corrections. On the tracked plan, where one exists, it (POL) failed 11 times in 190 configurations, fewer than RCP's 19 but not significantly (3:6). Joint design thus avoided the failures of the feedback on an unsuitable plan but did not improve on a plan that suited it. The state-history design did not transfer: HIST-RCP failed 100 times (21:2), and in the measured-speed variant all 73 of its contacts with a recorded location were at the second bridge, whereas RCP's were at both. The bias-aware design failed 47 times, a difference from RCP that does not meet the rule (9:5, $p=0.42$). A plausible reason, with moderate evidence, is that the measured rotation varies over 150--200~m (Appendix~\ref{app:rot}), less than the 210--315~m between the bridges: a design that infers the rotation from the drift before the first bridge carries that estimate into the second, where it no longer holds, whereas the measured current shows the change on arrival.
+\begin{table}[!t]
+\centering\small
+\caption{Measured survey-to-survey errors: failures per survey pair (640 runs per pair and navigator; 192 configurations; a navigator without a plan fails every run) and, in the measured-speed variant, the bridge at which the hull touched (not recorded: equal clearances recorded at both bridges). The error models are fitted without the true survey.}\label{tab:semireal}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Failures} & \multicolumn{3}{c}{Contacts} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+Navigator & 2016/2020 & 2016/2024 & 2020/2024 & Total & bridge 1 & bridge 2 & not rec. \\
+\midrule
+V1 & 155 & 57 & 179 & 391$^*$ & 76 & 110 & 41 \\
+LQG & 49 & 16 & 36 & 101$^*$ & 19 & 32 & 0 \\
+CC-LQG & 14 & 53 & 40 & 107 & 21 & 61 & 23 \\
+HFB & 40 & 24 & 52 & 116$^*$ & 2 & 68 & 0 \\
+POL & 2 & 8 & 21 & 31$^*$ & 1 & 10 & 0 \\
+POL0 & 31 & 61 & 14 & 106 & 11 & 63 & 22 \\
+HIST-RCP & 26 & 30 & 44 & 100 & 0 & 73 & 20 \\
+FUS-RCP & 5 & 11 & 31 & 47 & 19 & 19 & 9 \\
+\textbf{RCP} & \textbf{2} & \textbf{12} & \textbf{8} & \textbf{22} & 6 & 14 & 2 \\
+\bottomrule
+\multicolumn{8}{@{}l}{\footnotesize $^*$ Including 20 runs of two configurations in which V1's planner found no plan (2020/2024, measured speeds).}
+\end{tabular}}
+\end{table}
+
+The closed-form model under-predicts the failures under measured errors: RCP failed 1.8 times as often as predicted. An error model whose rotation varies between the bridges brings the ratio of observed to predicted failures to 0.5--0.9 for five of seven designs, including RCP (0.8). Designed with that model, however, the designs that rely most on the structure of the model gain most: CC-LQG falls from 107 to 32 failures and HIST-RCP from 100 to 58, while RCP rises from 22 to 34. RCP and CC-LQG then tie, and RCP's lead over LQG (82) and HFB (57) is no longer significant (Appendix~\ref{app:struct}). RCP's lead under measured errors therefore depends on the error model it is designed with.
+
+\subsection{Mis-specified errors and speed-log errors}\label{sec:res:robust}
+In Table~\ref{tab:robust}, RCP, FUS-RCP or HIST-RCP has the fewest failures in every row. Errors larger or more coherent than modelled (a 20\,\% speed scale, a $5^\circ$ rotation) cost RCP at most 8 of 300 runs, against 19--33 for LQG. A short-range field of twice the amplitude, or with an oscillating spectrum, increases the failures of every design (RCP 30--36, LQG 46--72), because part of that error cannot be anticipated. With 20\,\% weaker rudder forces, RCP failed 5 times and LQG 29 times. With current measurements four times noisier than designed, RCP's failures rose from 0 to 9 and FUS-RCP's to 5, while HIST-RCP, which does not use them, stayed at 1.
+\begin{table}[!t]
+\centering\small
+\caption{Failures in 300 runs (GMS, $D=3L$, $U_c/U=-0.3$, $+0.4$ and $+0.8$) when the true current or the ship differs from the planners' model in one factor: the current error and the rudder (upper part) or the speed log (lower part: scale error, misalignment). HFB: in parentheses, failures at $+0.4U$ and $+0.8U$ only; at $-0.3U$ its feedback design was infeasible and it sailed as V1. Under the $+2\,\%$, $+1^\circ$ log error the re-planning RH-CE failed in 2 of 75 runs.}\label{tab:robust}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Truth & V1 & LQG & CC-LQG & HFB & HIST-RCP & \textbf{RCP} & FUS-RCP \\
+\midrule
+as modelled & 64 & 17 & 15 & 26 (12) & 1 & \textbf{0} & 0 \\
+speed scale 20\,\% & 102 & 19 & 16 & 51 (16) & 5 & \textbf{1} & 2 \\
+rotation $5^\circ$ & 128 & 33 & 27 & 45 (17) & 7 & \textbf{8} & 8 \\
+field amplitude $\times\frac12$ & 53 & 2 & 2 & 9 (1) & 0 & \textbf{0} & 0 \\
+field amplitude $\times2$ & 93 & 72 & 57 & 79 (61) & 42 & \textbf{36} & 33 \\
+field correlation length $\times\frac12$ & 57 & 8 & 5 & 8 (2) & 2 & \textbf{2} & 0 \\
+field correlation length $\times2$ & 74 & 24 & 23 & 34 (24) & 10 & \textbf{7} & 5 \\
+band-limited field & 86 & 46 & 47 & 57 (43) & 30 & \textbf{30} & 24 \\
+current sensor noise $\times2$ & 64 & 23 & 16 & 26 (12) & 1 & \textbf{0} & 0 \\
+current sensor noise $\times4$ & 64 & 27 & 25 & 26 (12) & 1 & \textbf{9} & 5 \\
+rudder forces $-20\,\%$ & 63 & 29 & 22 & 41 (31) & 15 & \textbf{5} & 2 \\
+\midrule
+log calibrated (0.3\,\%, $0.2^\circ$) & 63 & 16 & 20 & 22 (9) & 1 & \textbf{1} & 0 \\
+IMO limit (3.7\,\%, $0^\circ$) & 62 & 26 & 12 & 24 (12) & 1 & \textbf{1} & 0 \\
+day-to-day ($-2\,\%$, $-1^\circ$) & 59 & 70 & 19 & 45 (34) & 1 & \textbf{10} & 0 \\
+day-to-day ($+2\,\%$, $+1^\circ$) & 65 & 70 & 64 & 31 (18) & 3 & \textbf{65} & 1 \\
+misaligned (2\,\%, $3^\circ$) & 92 & 300 & 300 & 96 (72) & 14 & \textbf{300} & 5 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The measured current inherits the errors of the speed log. With a calibrated log, and at the IMO limit without misalignment, RCP failed once in 300 runs. A day-to-day error of $+2\,\%$ and $+1^\circ$ raised its failures to 65, the level of the tracked plan and of the other designs that feed back the measured current (LQG 70, CC-LQG 64); with the opposite sign it failed 10 times, and a $3^\circ$ misalignment made every design that feeds back only the measured current fail in every run. The misalignment, not the scale error, is the hazard, because it appears in the measured current as a rotation of the flow; RCP tolerates a positive misalignment of $0.2^\circ$ but not of $1^\circ$. The tracked plan, whose tracking controller also uses the log, failed 59--92 times across the log errors. The designs that model the log errors kept their performance: FUS-RCP failed 0--5 times and HIST-RCP 1--14 times. HIST-RCP does not feed back the measured current, but its tracking controller and state history use the log's sway velocity; HFB, which uses the same sway velocity without a model of the log errors, failed 9--72 times in the two currents in which its feedback was active. A too-small assumed log error (0.5\,\%, $0.25^\circ$) raised FUS-RCP's failures under the $3^\circ$ misalignment from 5 to 12, while a wide one (4\,\%, $3^\circ$) cost 0.3~m of tail clearance in the absence of log errors.
+
+\subsection{Hydrodynamic flows, the St.~Louis reach, predicted risk and computation}\label{sec:res:cpu}\label{sec:res:calib}
+In the shallow-water flows, with section-mean currents of at most $0.5U$, one of the 4,104 simulated passages failed and the tracked plan had none (Appendix~\ref{app:hydro}). The pooled 5\,\% clearance ranged from 0.8~m for V1 to 5.2--5.3~m for RCP with either design model, but the order varied by scenario: upbound, RCP designed with the between-bridge model kept the smallest margin of all designs (5.8~m against 7.4--10.6~m), whereas RCP with the uniform model kept 8.6~m. In these flows the choice of design mattered little. At the St.~Louis reach no run touched a bridge: the spans are several times wider than the ship (Appendix~\ref{app:site}).
+
+Under errors drawn from the model, the closed form predicted the failure counts of most designs to within about 20\,\%: on the benchmark the ratio of observed to predicted failures was 1.05 for LQG (27 against 25.6) and 1.07--1.18 for V1, RCP0, CCP and POL0, but about 1.5 for HFB and the stiffer tracking controller and 2.3 for RCP (5 against 2.2). The prediction is optimistic for RCP. All five of its failures are rudder saturations of the tanker in downbound scenes, where the linear model no longer holds, and the design assumes eight current samples per station, whereas in a following current of $0.8U$ the ship takes only about six (GMS) or four (tanker), so the measurements are noisier than designed. A reserve of 0.13\,\% per interval does not keep saturation rare over a passage of 80--190 intervals: RCP's rudder reached its limit in 3\,\% of the GMS runs and 13\,\% of the tanker runs (LQG: 0.5\,\% and 4\,\%), although only five of these passages failed. A reserve of $z_\delta=4$ instead of 3 removed the failures in the six downbound tanker scenes (600 runs; RCP from 5 to 0, FUS-RCP from 4 to 0; exact $p=0.06$ and 0.13) at a cost of 1.2~m of 5\,\% clearance. On the looping upbound plans the linearisation fails (POL: 61 failures against 3.7 predicted). Under measured errors the closed form under-predicted RCP's failures 1.8-fold, and in the shallow-water flows it predicted failures that did not occur (21.5 for V1, about 5 for LQG and HFB in the strongest scenario). With $z=1$ and $z=3$ instead of $z=2$, RCP failed 4 and 2 times in the seven GMS scenes with $D\le3L$, all at $D=3L$ and $0.8U$, against none.
+
+Planning takes a median of 32~s on a single core for the GMS and 248~s for the tanker (at most 83 and 387~s), and the design of FUS-RCP a median of 102~s (at most 830~s). The SCP is a local method, but its nominal phase found a larger nominal clearance than the multi-start nonlinear program of V1 in all 24 scenes. On board, RCP applies a precomputed linear feedback, whereas RH-CE solves a nonlinear program every ship length.

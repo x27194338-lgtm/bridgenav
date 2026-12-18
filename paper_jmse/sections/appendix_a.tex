@@ -1,0 +1,158 @@
+\section{Parameters of the designs and simulations}\label{app:physics}\label{app:params}
+Table~\ref{tab:params} lists the parameters of the designs, the navigators and the simulations.
+\begin{table}[!htb]
+\caption{Parameters of the designs, navigators and simulations.}\label{tab:params}
+\begin{adjustwidth}{-\extralength}{0cm}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.73\linewidth}@{}}
+\toprule
+Item & Value \\
+\midrule
+Stations, clearance constraints & $\Delta s=15$~m; four clearance sub-stations per interval; constraints within 8~m of the smallest risk-calibrated clearance (at most 120) enter the cone program with their policy-dependent spread (RCP, POL0, POL, HFB); for FUS-RCP and HIST-RCP the selection is enlarged until no other constraint falls below the optimum \\
+Feedback blocks & RCP and POL0: gains constant over blocks of $b=2$ stations (30~m), acting on block means of the measured current; $b=3$ at St.~Louis; LQG, POL, HFB, FUS-RCP, HIST-RCP and FUS-V1: per-station gains ($b=1$) \\
+Risk levels and limits & $z=2$ per clearance constraint; rudder reserve $z_\delta=3$ per interval; $\delta_{\max}=35^\circ$; nominal rudder $\le20^\circ$ and rudder rate $\le$ half the steering-gear rate; heading within $60^\circ$ of the reach; 5~m to the banks \\
+SCP & at most 15 iterations, tolerance 0.02~m; trust region $4^\circ$ of rudder, 8~m laterally, $4^\circ$ of heading; regularisation $w_e=0.02$, $w_M=10^{-4}$; exact penalties 10 (banks), 100 (rudder rate, heading) \\
+Tracking controller & time-varying LQR with weights $1/5^2$, $1/(3^\circ)^2$, $1/0.2^2$, $1/(0.3^\circ\,\mathrm{s}^{-1})^2$ on lateral offset (m), heading, sway velocity (m/s) and yaw rate, $1/(8^\circ)^2$ on the rudder; V1-STIFF: 1~m and $1^\circ$; V1-LQI: integral of the lateral offset with weight $1/400^2$ \\
+H2 (LQG) feedback & the weights of the tracking controller (Appendix~\ref{app:lqg}) \\
+RH-CE & re-plans every ship length to the end of the passage; posterior mean of the speed-scale and rotation errors from all measured stations and of the short-range field from the 12 most recent \\
+State-history designs & allowance for model error of 1.5~m, $1.5^\circ$, 0.06~m/s and $0.06^\circ$/s per purified sample; FUS-RCP and HIST-RCP: prior standard deviations of the log's scale error and misalignment 2\,\% and $1^\circ$ \\
+Sensors & GNSS 0.5~m; heading $0.2^\circ$; yaw rate $0.01^\circ$/s; speed log 0.05~m/s per axis; measured current 0.07~m/s per component and sample (2~Hz), 0.025~m/s per station mean \\
+Simulation & fourth-order Runge--Kutta at 0.5~s; time limit 6,000~s; passage from $6L$ before the first bridge to $4L$ after the second ($4L$ and $3L$ with measured errors); banks $3L+W$ from the first opening's centre line ($+\Delta$ on the side of the offset) \\
+Runs & 100 per scene and navigator (re-planning navigators 25); 100 per point of the envelope; 10 per measured-error configuration \\
+Shallow-water flows & ANUGA \citep{anugasoftware}; reach about 275~m wide with a parabolic section (10~m at the thalweg, 4~m at the banks), piers $12\times25$~m every 50~m; triangles of at most 80~m$^2$ (10~m$^2$ near the piers); 1,200~s spin-up, mean over 600~s; forecast with Manning's $n=0.030$; 12 members with discharge factor $\mathcal N(1,0.1^2)$, inflow skew $\mathcal N(0,0.25^2)$, $n\sim\mathcal U(0.025,0.035)$ and a bed perturbation of standard deviation 1~m (correlation 150~m along, 60~m across); 10 runs per member and navigator (RH-CE 4) \\
+\bottomrule
+\end{tabular}
+\end{adjustwidth}
+\end{table}
+
+\section{Proof of Proposition~\ref{prop:innov}}\label{app:innov}
+(i) $\mathbf R$ is lower triangular with positive diagonal. If $\boldsymbol\Lambda_q$ vanishes on the measurement entries $c\ge c_q$ (those not yet available to block $q$), then $(\boldsymbol\Lambda_q\mathbf R)_c=\sum_{r\ge c}(\boldsymbol\Lambda_q)_r\mathbf R_{rc}$ vanishes for $c\ge c_q$; the same argument with the lower-triangular $\mathbf R^{-1}$ gives the converse. Hence $\mathbf M\mapsto\mathbf M\mathbf R^{-1}$ is a bijection between causal $\mathbf M$ and causal $\boldsymbol\Lambda$.
+
+(ii) With $\mathbf z=\mathbf P\mathbf W+\mathbf e$, the clearance deviation is $\delta c_i=\mathbf a_i\mathbf W+\boldsymbol\beta_i\boldsymbol\Lambda\mathbf z+\epsilon_i$, with the sensor-noise term $\epsilon_i$ independent of $\mathbf W$ and $\mathbf e$. Its variance is
+\[
+\mathbf a_i\mathbf C\mathbf a_i^\top+2\,\boldsymbol\beta_i\boldsymbol\Lambda\mathbf P\mathbf C\mathbf a_i^\top+\boldsymbol\beta_i\boldsymbol\Lambda\mathbf C_z\boldsymbol\Lambda^\top\boldsymbol\beta_i^\top+s_i^2 .
+\]
+Let $\mathbf y=\boldsymbol\beta_i\boldsymbol\Lambda\mathbf R=\boldsymbol\beta_i\mathbf M$. Then $\boldsymbol\beta_i\boldsymbol\Lambda\mathbf C_z\boldsymbol\Lambda^\top\boldsymbol\beta_i^\top=\|\mathbf y\|^2$ and $\boldsymbol\beta_i\boldsymbol\Lambda\mathbf P\mathbf C\mathbf a_i^\top=\mathbf y\,\mathbf R^{-1}\mathbf P\mathbf C\mathbf a_i^\top=\mathbf y\,\tilde{\mathbf a}_i^\top$, so that the variance equals $\|\mathbf y+\tilde{\mathbf a}_i\|^2+\mathbf a_i\mathbf C\mathbf a_i^\top-\|\tilde{\mathbf a}_i\|^2+s_i^2$, which is Equation~\eqref{eq:innov}. Finally, $\|\tilde{\mathbf a}_i\|^2=\mathbf a_i\mathbf C\mathbf P^\top\mathbf C_z^{-1}\mathbf P\mathbf C\mathbf a_i^\top$ is the variance of the best linear estimate of $\mathbf a_i\mathbf W$ from $\mathbf z$, so $\mathbf a_i\mathbf C\mathbf a_i^\top-\|\tilde{\mathbf a}_i\|^2$ is the conditional variance of $\mathbf a_i\mathbf W$ given $\mathbf z$, and $\kappa_i\ge0$. \hfill$\square$
+
+\section{Proofs of Propositions~\ref{prop:alloc} and~\ref{prop:timing}}\label{app:structure}
+\emph{Proposition~\ref{prop:alloc}.} By Proposition~\ref{prop:innov}, problem~\eqref{eq:socp} with the regulariser is a second-order cone program in $(\mathbf M,t)$. Under strict feasibility strong duality holds, and the Karush--Kuhn--Tucker conditions are necessary and sufficient. Write the cones as $\sigma_i\le(\bar c_i-t)/z$ and $\sigma^\delta_k\le(\delta_{\max}-|\bar\delta_k|)/z_\delta$, with multipliers $u_i\ge0$ and $u^\delta_k\ge0$. Stationarity in $t$ gives $\sum_iu_i=z$, so $\lambda_i=u_i/z$ lie in the simplex. Stationarity in $\mathbf M$, restricted to the causal entries, reads
+\[
+2\rho\,\mathbf M^\star+\sum_i u_i\,\frac{\boldsymbol\beta_i^\top(\tilde{\mathbf a}_i+\boldsymbol\beta_i\mathbf M^\star)}{\sigma_i^\star}+\sum_k u^\delta_k\,\frac{\boldsymbol\gamma_k^\top(\tilde{\mathbf u}_k+\boldsymbol\gamma_k\mathbf M^\star)}{\sigma^{\delta\star}_k}=\mathbf 0 .
+\]
+This is $\nabla\mathcal J(\mathbf M^\star)=\mathbf 0$ for the weights of Equation~\eqref{eq:alloc}, with $\mu_k=u^\delta_k/z_\delta$; $\sigma^\star>0$ because the sensor-noise terms are positive. $\mathcal J$ is strictly convex, so $\mathbf M^\star$ is its unique minimiser. Each squared norm in $\mathcal J$ is a sum over the columns of $\mathbf M$, and causality restricts each column separately, so $\mathcal J$ separates. \hfill$\square$
+
+\emph{Proposition~\ref{prop:timing}.} By Equation~\eqref{eq:innov}, $\sigma_i^2-\kappa_i=\sum_r(\tilde a_{ir}+\boldsymbol\beta_i\mathbf M_{:,r})^2$. For $r>p_i$ we have $\tau_r>k_i$, and every term $\beta_{ik}M_{kr}$ vanishes: $M_{kr}=0$ for $k<\tau_r$ by causality, and $\beta_{ik}=0$ for $k\ge\tau_r>k_i$. These columns therefore contribute exactly $\tilde a_{ir}^2$, and the others contribute at least zero, which gives the first inequality. Because $\mathbf R$ is lower triangular, the first $p_i$ innovations span the same space as the first $p_i$ measurements, so $\mathbf a_i\mathbf C\mathbf a_i^\top-\sum_{r\le p_i}\tilde a_{ir}^2$ is the conditional variance of $\mathbf a_i\mathbf W$ given them. \hfill$\square$
+
+\section{Design of the LQG baseline}\label{app:lqg}
+The H2 design measures the error at every station, $\hat{\mathbf z}=\mathbf W+\mathbf e$ (that is, per-station gains with $\mathbf P=\mathbf I$ and noise of standard deviation $\eta$ per component and station), and uses the weights of the tracking controller (Table~\ref{tab:params}). With the policy $\tilde\delta_k=-\mathbf K_k\boldsymbol\xi_k+\mathbf L_k\hat{\mathbf z}$, every deviation is linear in $(\mathbf W,\mathbf e)$: the state at station $k$ is $\boldsymbol\xi_k=(\mathbf T_k+\boldsymbol\Psi_k^\top\mathbf L)\mathbf W+\boldsymbol\Psi_k^\top\mathbf L\mathbf e$ plus the sensor-noise term, and the rudder deviation has the same form with $(\mathbf U_k,\boldsymbol\Gamma_k)$ in place of $(\mathbf T_k,\boldsymbol\Psi_k^\top)$. The quadratic cost $\sum_k\mathbb E[\boldsymbol\xi_k^\top\mathbf Q\boldsymbol\xi_k+r\tilde\delta_k^2]$ is therefore a weighted sum of terms $\mathbf y\mathbf C\mathbf y^\top+\eta^2\|\mathbf y-\mathbf a\|^2$ with $\mathbf y=\mathbf a+\mathbf b\mathbf L$, one per weighted state component, station and rudder deviation, plus a constant. As in the proof of Proposition~\ref{prop:innov}, each term equals $\|\mathbf a\mathbf R-\eta^2(\mathbf R^{-1}\mathbf a^\top)^\top+\mathbf b\mathbf M\|^2$ plus a constant, with $\mathbf R\mathbf R^\top=\mathbf C+\eta^2\mathbf I$ and $\mathbf M=\mathbf L\mathbf R$. The cost is thus a sum of squared Euclidean norms of row vectors affine in $\mathbf M$, and it separates into one least-squares problem per column of $\mathbf M$, i.e.\ per measured quantity, over the intervals that the causality constraint allows to use it. With the tracking controller fixed, the result is the optimal causal linear feedback on the measured current for this cost in the linearised model, the linear--quadratic--Gaussian design of this feedback, which is why we call the navigator LQG. It is not the jointly optimal output-feedback controller: with exact state measurements, the state history would reveal past current errors without noise, and an optimal controller would use it as well.
+
+\section{Supplementary results}\label{app:supp}
+\subsection{Benchmark by scene}\label{app:benchmatrix}
+Figure~\ref{fig:benchmatrix} gives RCP's gain in the 5\,\% clearance quantile for every scene and navigator of the benchmark. In the scene GMS, $D=3L$, $-0.3U$, HFB sailed as V1 because its feedback design was infeasible.
+\begin{figure}[!htb]
+\centering
+\includegraphics{figs/figA_bench}
+\caption{RCP's gain in the 5\,\% quantile of the minimum clearance over each navigator, scene by scene (rows: vessel, spacing $D$, current $U_c/U$; blue: RCP higher; brown: RCP lower; blank: not run).\label{fig:benchmatrix}}
+\end{figure}
+
+\subsection{Pre-specified comparisons}\label{app:prespec}
+Table~\ref{tab:prespec} lists the comparisons specified, with their expected outcomes, before the second and third simulation campaigns (Section~\ref{sec:experiments}), and their results; every comparison is reported, whatever its outcome.
+\begin{table}[!htb]
+\caption{Pre-specified comparisons and their outcomes. Benchmark: failures (discordant runs), Holm-adjusted McNemar $p$ over the six comparisons; scenes with the higher : lower 5\,\% clearance quantile (the primary endpoint), sign test $p$. Measured errors: configurations with fewer : more failures, sign test. Follow-ups: see Appendix~\ref{app:struct} and~\ref{app:hydro}.}\label{tab:prespec}
+\begin{adjustwidth}{-\extralength}{0cm}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}@{}}
+\toprule
+Comparison & Expected & Result & Verdict \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Second run: benchmark (23 scenes)}} \\
+FUS-RCP vs RCP & no difference & 5 vs 5 (1:1), $p=1$; scenes 17:5, $p=0.017$ & not as expected: FUS-RCP higher tail clearance \\
+FUS-RCP vs LQG & FUS-RCP better & 5 vs 27 (5:27), $p<0.001$; scenes 20:2, $p<0.001$ & as expected \\
+CC-LQG vs LQG & small or none & 18 vs 27 (12:21), $p=0.33$; scenes 17:3, $p=0.003$ & partly: higher tail clearance \\
+CC-LQG vs RCP & RCP better & 18 vs 5 (18:5), $p=0.032$; scenes 3:19, $p<0.001$ & as expected \\
+HIST-RCP vs HFB & HIST-RCP better & 3 vs 37 (2:36), $p<0.001$; scenes 19:3, $p<0.001$ & as expected \\
+FUS-V1 vs FUS-RCP & FUS-RCP better & 50 vs 5 (50:5), $p<0.001$; scenes 5:18, $p=0.011$ & as expected \\
+\multicolumn{4}{@{}l}{\emph{Second run: measured errors (192 configurations)}} \\
+FUS-RCP vs RCP & not stated & 47 vs 22 failures; 5:9, $p=0.42$ & no difference shown \\
+CC-LQG vs LQG & not stated & 107 vs 101 failures; 13:8, $p=0.38$ & no difference shown \\
+HIST-RCP vs HFB & not stated & 100 vs 116 failures; 9:9, $p=1$ & no difference shown \\
+\multicolumn{4}{@{}l}{\emph{Third run: follow-ups}} \\
+Between-bridge error model, measured errors: HIST-RCP and FUS-RCP improve, RCP no worse & as stated & HIST-RCP 100 to 58 ($p=0.078$); FUS-RCP 47 to 58; RCP 22 to 34 ($p=0.39$) & not supported \\
+Between-bridge model: observed/predicted failures closer to 1 & closer & closer for six of seven designs & supported \\
+Between-bridge truth: history designs fail with the uniform model & they fail & HIST-RCP 24 vs 1 ($p=1.5\times10^{-6}$), HFB 54 vs 26 & supported \\
+\ldots\ and recover with the right model & recover & HIST-RCP 24 to 18 ($p=0.26$); HFB 54 to 42 ($p=0.036$) & partly \\
+\ldots\ at a small cost if the uniform model is right & small cost & RCP 0 to 7 ($p=0.016$), HIST-RCP 1 to 16 & not supported \\
+Shallow-water flows: RCP's lead holds & lead holds & one failure in 4,104 runs; every comparison tied & not supported \\
+\bottomrule
+\end{tabular}
+\end{adjustwidth}
+\end{table}
+
+\subsection{Error components}\label{app:diag}
+Table~\ref{tab:diag} reports how often the tracked nominal plan fails under each component of the current error alone and under all of them, together with the closed-form prediction. The prediction agrees within 7 percentage points (100 runs per cell) except upbound with all components, where the tracking controller cannot follow the plan's loop (Section~\ref{sec:failure}).
+\begin{table}[!htb]
+\centering\small
+\caption{Failure rate (\%) of nominal max--min plans executed by the time-varying LQR (GMS, $D=3L$, $\Delta=0.5L$, $W=4B$) under each component of the calibrated current error; sim.: nonlinear simulation (100 runs); pred.: closed form.}\label{tab:diag}
+\maybetab{tab_rcp_diag}
+\end{table}
+
+\subsection{Decomposition of the bound}\label{app:budget}
+Table~\ref{tab:budget} gives the terms of Equation~\eqref{eq:budget} behind Figure~\ref{fig:limits}.
+\begin{table}[!htb]
+\centering\small
+\caption{Terms of Equation~\eqref{eq:budget} on RCP's plans ($D=3L$, $\Delta=0.5L$, $W=4B$; risk-calibrated clearances in m, $z=2$): the deployed feedback (two-station blocks); the cone program re-solved with per-station gains and the regulariser $\rho=10^{-4}$, with and without the rudder reserve; the anticipative bound $\mathcal B$ of the measured current; the actuation and timing gaps; the timing gap of the state history (with its allowance for model error); and the shortfall of the best oracle-tuned H2 weighting (--: not evaluated). The structure gap is 0.00 in every scene.}\label{tab:budget}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{6}{c}{measured current} & state history & weighting \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-8}\cmidrule(l){9-9}
+scene & deployed & $m^\star(z_\delta)$ & $m^\star(\infty)$ & $\mathcal B$ & $A$ & $T$ & $T$ & shortfall \\
+\midrule
+GMS, $U_c/U=0$ & 11.76 & 11.78 & 11.78 & 11.78 & 0.00 & 0.00 & 0.33 & 0.31 \\
+GMS, $-0.3$ & 11.80 & 11.99 & 12.00 & 12.03 & 0.01 & 0.02 & 1.00 & 1.60 \\
+GMS, $+0.4$ & 8.28 & 8.44 & 8.80 & 8.82 & 0.36 & 0.01 & 0.73 & 1.09 \\
+GMS, $+0.8$ & 1.68 & 1.98 & 3.18 & 3.19 & 1.20 & 0.01 & 1.02 & 2.17 \\
+GMS, $+0.95$ & $-1.06$ & $-0.71$ & 0.78 & 0.79 & 1.49 & 0.01 & 1.08 & 2.69 \\
+KVLCC2, $+0.4$ & 41.50 & 41.65 & 42.27 & 42.28 & 0.62 & 0.01 & 0.72 & -- \\
+KVLCC2, $+0.8$ & 26.30 & 26.79 & 28.59 & 28.60 & 1.80 & 0.01 & 0.93 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Between-bridge rotation at St.~Louis}\label{app:rot}
+We fitted maximum-likelihood models of the lane-averaged cross-channel residuals to the three surveys. The models combine a rotation of the whole section, a rotation that varies along the reach (squared-exponential, standard deviation $\sigma_m$, length $\ell_m$) and a short-range field. The fits use three non-overlapping lanes and two independent survey pairs at a time, because the third pair is the sum of the other two:
+\begin{itemize}
+\item pairs 2016--2020 and 2020--2024: $\sigma_m=2.4^\circ$, $\ell_m=200$~m, no uniform part;
+\item pairs 2016--2024 and 2020--2024: $\sigma_m=1.8^\circ$, $\ell_m=150$~m, uniform part $0.9^\circ$;
+\item pairs 2016--2020 and 2016--2024: $\sigma_m=1.6^\circ$, $\ell_m=200$~m, no uniform part.
+\end{itemize}
+Against a single rotation of the whole section, the likelihood ratios have parametric-bootstrap $p$-values of 0.045, 0.030 and 0.17. The evidence for a rotation that changes between the bridges is therefore moderate.
+
+\subsection{Error-model structure}\label{app:struct}
+Table~\ref{tab:followup} redesigns every navigator with this between-bridge model, out of sample, and sails the 192 configurations with measured errors again. For each true survey the model is fitted to the pair of the other two surveys: a rotation of $0.9^\circ$ varying over 125~m when 2020 is left out, $2.0^\circ$ over 200~m when 2024 is left out, and $2.4^\circ$ over 150~m plus a uniform $1.2^\circ$ when 2016 is left out. The ratio of observed to predicted failures moves closer to one for most designs (0.5--0.9 for five of seven). The failures fall for the designs that rely most on the structure of the model, CC-LQG (107 to 32; fewer in all three pairs, configurations 12:2), HIST-RCP (100 to 58; 15:6), HFB (116 to 57) and LQG (101 to 82), and rise for RCP (22 to 34, in two of the three pairs), FUS-RCP (47 to 58) and POL (31 to 50; its feedback design failed in two configurations, where it sailed with the tracking controller alone). Only CC-LQG's change meets the acceptance rule. With this model RCP and CC-LQG tie (34 and 32 failures; configurations 5:4, $p=1$), and RCP's lead over LQG and HFB holds in most survey pairs but is not significant ($p=0.06$ and 0.09). In an exploratory look at the run records, 11 of RCP's 12 additional failures arose in one pairing (2016 predicting 2024), whose out-of-sample model has no uniform rotation. The feedback then discounts a rotation measured on the approach, which in this pairing persists into the first bridge. RCP's lead under measured errors is therefore tied to its uniform design model. In a synthetic test with a rotation of $2.3^\circ$ varying over 200~m, every design failed more often than under a uniform rotation of the same size, and RCP and FUS-RCP failed least with either design model (300 runs; uniform model, correct model): RCP 13 and 10, FUS-RCP 10 and 6, LQG 52 and 35, HFB 54 and 42, HIST-RCP 24 and 18.
+\begin{table}[!htb]
+\centering\small
+\caption{Measured survey errors with the uniform error model of Section~\ref{sec:calib} and with the between-bridge model: failures in 1,920 runs, and observed / predicted failures. The failures of LQG, HFB and POL include the 20 runs without a plan (Table~\ref{tab:semireal}); the ratios count only runs with a plan.}\label{tab:followup}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Failures} & \multicolumn{2}{c}{Observed / predicted} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Navigator & uniform & between-bridge & uniform & between-bridge \\
+\midrule
+RCP & 22 & 34 & 1.83 & 0.81 \\
+FUS-RCP & 47 & 58 & 22.7 & 2.38 \\
+HIST-RCP & 100 & 58 & 3.27 & 0.78 \\
+LQG & 101 & 82 & 1.91 & 0.91 \\
+HFB & 116 & 57 & 2.31 & 0.56 \\
+POL & 31 & 50 & 2.32 & 2.81 \\
+CC-LQG & 107 & 32 & 2.32 & 0.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Physically simulated flows}\label{app:hydro}
+The time-averaged shallow-water flow of a straight two-bridge reach with the geometry of the benchmark scene ($D=3L$, $\Delta=0.5L$, $W=4B$) was simulated with ANUGA \citep{anugasoftware} (Table~\ref{tab:params}) in three scenarios, with section-mean currents of $0.40U$ and $0.50U$ downbound and $0.30U$ upbound; the spans run about 1.55 times faster than the section mean. Each scenario has a forecast and 12 members with perturbed discharge (10\,\%), inflow skew, Manning roughness (0.025--0.035) and river bed (shoals and scour, standard deviation 1~m). The perturbation sizes are assumptions; the bed perturbation was added after a pilot ensemble without it had produced direction errors of at most $0.3^\circ$, below the error floor of the planners. The navigators plan with the forecast and sail in the flow of the member, with error models fitted to the other 11 members: every design with a rotation varying along the reach, and RCP, FUS-RCP and HIST-RCP also with a uniform rotation (12 navigator variants).
+
+Fitted to the members, the forecast errors are a speed scale of 10--16\,\% and a rotation of 1.5--$2.3^\circ$ that varies over 100--125~m, with no uniform part. One of the 4,104 simulated passages failed (120 runs per variant and scenario, RH-CE 48). Upbound, RCP designed with the varying rotation kept the smallest 5\,\% clearance (5.8~m; competitors 7.4--10.6~m), and RCP designed with the uniform rotation 8.6~m. The closed form, with the fitted error models, predicted failures that did not occur: 21.5 for V1, about 5 for LQG and HFB and 2.7 for HIST-RCP in the $0.50U$ scenario. These runs leave this over-prediction unexplained; possible causes are the pooling of member-to-member differences into one stationary Gaussian model and errors that are smaller where the plans pass than the fitted statistics suggest. That no design failed is consistent with the absence of a rotation of the whole section, which makes passages fail in the other experiments (Section~\ref{sec:failure}), and with the moderate currents; a test at stronger currents would need new simulations.
+
+\subsection{St.~Louis harbour}\label{app:site}
+At the real reach (Figure~\ref{fig:stl}a), seven navigators (V1, ILOS, LQG, POL, RCP, RCP0 and CCP) sailed each measured field 100 times downbound and upbound at its measured strength, and downbound at 1.5 times that strength, a high-water condition in which the river is closed to upbound traffic. Only the Poplar Street and MacArthur bridges lie in measured water and are evaluated. In a statistical test, the navigator knows the survey of the day and the true current is perturbed with the calibrated model (isotropic, because the sailing line is curved); in a survey-swap test, it plans with one survey, rescaled, and sails in the measured field of another (six ordered pairs, both directions, 20 runs each). No run touched a bridge, and the 5\,\% clearance at the measured bridges was at least 37~m. The survey-swap test had no failure. In the statistical test, CCP grounded in 20 of its 100 upbound runs with the 2016 survey; upbound with the 2024 survey, the fastest, V1's planner found no plan (V1, LQG and POL failed every run), and 12--16 of the 100 runs of RCP, RCP0, CCP and ILOS did not finish within the time limit, a limit of the propulsion rather than of the clearance.
