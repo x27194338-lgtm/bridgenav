@@ -189,3 +189,21 @@ All values below were recomputed from archived results in this session (no new s
 - POL vs RCP downbound: 6 vs 5 failures (A_bench_per_scene_failures.csv); POL vs LQG upbound discordant 54:1.
 - History crossover: multipliers of the base floor SD (0.5 m, 0.5 deg): GMS in currents x0.4-0.7 -> 0.2-0.35 m and
   deg; tanker -> 0.3-0.65 m and deg (method_theory_*.md; run_rcp_bench.HFB_FLOOR_SD).
+
+## Second whole rewrite (2026-12-19, late night): running-example table (Table 6, tab:runex)
+Sources: results/v2/rcp_summary/rcp_bench_summary.csv (server; scene gms, D_L 3.0, Uc_U 0.8) and
+experiments/v2/plan_rudder.py on results/v2_local/info (the local plan cache reproduces the server plans: RCP0
+margin 6.5544 m, RCP 3.7458 m in both).
+| | V1 (tracked) | RCP0 = POL0's plan | RCP |
+| plan_margin [m] | 6.042684 | 6.554434 (POL0 row 6.554165) | 3.745778 |
+| intervals at >= 19.5 deg | 0.09 | 0.31 | 0.13 |
+| mean planned |rudder| [deg] | 6.33 | 11.11 | 7.44 |
+| failures, tracking only | 48 (V1) | 48 (RCP0) | - |
+| failures with risk-optimal current feedback | 4 (POL) | 15 (POL0) | 0 (RCP) |
+| clr_q05 [m] | 0.23935 (POL) | 0.0 (POL0) | 1.11805 (RCP) |
+| pred_p | 0.03525 (POL) | 0.128 (POL0) | 0.0195 (RCP) |
+Also: RCP design info in this scene: risk_margin 1.68 m, max_rudder_sd_deg 11.68 (= (35 - 0)/3 limit);
+LQG 16 failures; V1-LQI 12; V1-STIFF 27; RCP-z1 4, RCP-z3 2.
+Fig. 7d (policy.npz, closed form): sd_rcp < sd_lqg from -3.5L to 3.25L (at the bridges 2.14/3.02 vs 3.34/3.38 m);
+crosses at about 3.3L; beyond: 3.67 vs 3.43 at 3.5L, 5.10 vs 3.43 at 4L (shown), 10.96 vs 4.88 at 7L (not shown).
+Survey-speed contact locations (Table 7): bridge 2 > bridge 1 for every design except FUS-RCP (19:19).

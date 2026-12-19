@@ -1106,3 +1106,40 @@ What changed (paper_jmse/, figures untouched):
   survey errors: 47 against about 2 predicted, ratio 22.7 -> 2.4 with the varying-rotation model (Table A5). A script
   check confirmed that no other number entered the text; dropped from prose: the 2019 date and the 7.6 deg crab angle.
 - Build: 41 pages, no undefined references, no overfull boxes, no Type 3 fonts. Not committed.
+
+## 2026-12-19 (late night) — second whole rewrite after the user's review of a007cb8
+
+The user judged a007cb8 coherent but still mechanical: the central finding (a plan with less nominal clearance is
+safer because it keeps rudder for corrections) was scattered over 4.3, 6.2 and 7.1; the triad anticipation /
+allocation / headroom was recited as a parallel list in five places; section-opening previews added length; the
+abstract and the second half of the introduction were overloaded; related work still read as a list; the method
+lacked physical intuition; results had no hierarchy; the conclusions were a condensed paper; text and pages had grown
+(39 -> 41). Two findings deserved space: Fig. 7d (RCP's dispersion grows beyond H2's after the last pier: task-oriented
+control) and sequential openings (survey errors: most contacts at bridge 2).
+
+Changes (no new experiments; numbers from records, see review_checks.md "Second whole rewrite"):
+- Thesis made explicit: the safety of a planned trajectory depends not only on its nominal clearance but on the
+  correction it still permits. New Table 6 (tab:runex) for the running example: tracked plan / SCP max-min plan /
+  RCP's plan (nominal clearance 6.04 / 6.55 / 3.75 m; 9 / 31 / 13 % of intervals at 20 deg; failures with the
+  risk-optimal feedback 4 / 15 / 0; tail clearance 0.24 / 0 / 1.12 m; predicted failure probability 3.5 / 12.8 / 2.0 %).
+- Introduction: paradox paragraph ("more clearance does not work"); existing approaches in one analytic paragraph; RCP
+  in plain words; results and three short contributions; no roadmap. Abstract rewritten around the finding (200 w).
+- Related work: three analytic themes by how the current is treated (design condition / compensated during the passage
+  / random field with designed feedback), feedforward contrasted with anticipation of the current ahead.
+- Problem: preview paragraph removed; 3.6 ends with a causal chain (learn of the deviation -> decide where and when to
+  correct -> correct only with the rudder the plan leaves) instead of three labelled requirements; the max-min
+  objective is shown to work against the corrections.
+- Method: no subsection preview; physical intuition added (innovations; reserve couples plan and feedback: 5 deg at
+  full planned rudder vs 11.7 deg amidships; why RCP chooses its trajectory; Prop. 3 in words); SCP implementation
+  details moved to Appendix A.
+- Experiments condensed (questions list removed; method groups in one paragraph; differences between methods and the
+  campaign history moved to new Appendix E (app:fair) and to app:prespec; survey-error details to Table A1).
+- Results reordered by importance: 6.1 margins and envelope; 6.2 why less nominal clearance is safer (core);
+  6.3 where the feedback spends the rudder (task orientation, Fig. 7d; allocation; bounds); 6.4 two openings in sequence
+  (survey errors, contact locations, state history vs measured current, error-model dependence); 6.5 robustness and
+  accuracy (condensed).
+- Discussion: lessons (correction capacity; margin vs saturation, the praised paragraph kept; task-oriented
+  corrections; range of information between openings; strong currents and the accident regime), scope and
+  limitations merged, practice shortened. Conclusions: three short paragraphs.
+- Long sentences (> 48 words) split; previews removed; triad words now rare. Build: 39 pages, no undefined references,
+  no overfull boxes, no Type 3 fonts. Not committed.
