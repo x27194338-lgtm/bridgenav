@@ -87,3 +87,20 @@ Figs. 6 and 8: numbers unchanged (envelope_ci.md, method_theory_gms.md, method_t
   WGS84 UTM differ by about 1 m, negligible at figure scale. Panel a also shows the May 2024 ADCP transects.
 - Panel e: markers = mean across the section at the measured transects, bars = interquartile range across the
   section there; lines = mean of the interpolated field.
+
+## Figures 4 and 7 made consistent with the deployed policy (2026-12-19, reviewer point on Figure 7)
+- Before: panels 7c-d and the blue band of Fig. 4 came from the cone program re-solved with per-station gains
+  (method_theory.design), while panel 7b showed the simulated passages of the deployed block-2 policy; the arrows of
+  Fig. 4 and the dots of 7a were labelled "measured" but show the true error of the simulation at the stations.
+- Now (figdata.py policy): L_rcp = the deployed station-level gains of the cached RCP plan record (H Lam P, block 2),
+  sd_rcp = its closed-form lateral sd; the re-solved policy is kept as L_rcp_resolved / sd_rcp_resolved; L_lqg = the
+  H2 design with the tracking weights on RCP's plan (reference, not the LQG navigator, which sails V1's plan).
+- Lateral sd at the two bridges (closed form, RCP's plan): tracking alone 7.68 / 8.62 m; H2 3.34 / 3.38 m; deployed
+  RCP 2.14 / 3.02 m; re-solved RCP 2.02 / 2.87 m. Simulated sd of RCP at bridge 2 (100 runs): 3.48 m.
+- Correction half a ship length before bridge 2 (interval 59, x = 2.43 L): deployed weights use stations up to
+  x = 2.14 L (H2: 2.29 L); weights shown for -1.5 L to 2.43 L: RCP -15.7 to +20.8 deg per m/s (pairs), H2 -8.6 to
+  +9.4; the 32 earlier stations: RCP -6.5 to +2.3 apart from the first pair (-9.7 each), H2 -1.6 to +0.4 apart from the
+  first station (-3.5).
+- Fig. 7a: dots and shading now mark the stations whose measured means enter the correction (nonzero deployed
+  weight); Fig. 4 key: "current error at the stations (x100)". Fig. 4 re-rendered with the manuscript settings
+  (scene_fig4.py docstring) because the blue band changed (deployed sd).

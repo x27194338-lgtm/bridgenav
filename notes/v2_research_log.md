@@ -1041,3 +1041,31 @@ verified and fixed:
   comparisons labelled; misalignment scaling eps U / U_c; physical limits of the on-board current measurement;
   terminology (crab angle, swept-path width, simulation campaigns, preliminary tuning runs, "Decomposition of the bound").
 - Build: 38 pages (pre-revision 34), no undefined references, no overfull boxes, no Type 3 fonts.
+
+## 2026-12-19 (evening) — revision after a second independent reviewer report
+
+The user forwarded six reviewer concerns; each was checked against the code and records before revising.
+1. **Figure 7 (and Figure 4) mixed objects.** Panels 7c-d and Fig. 4's blue band were the cone program re-solved with
+   per-station gains, while 7b showed simulated passages of the deployed block-2 policy; the "measured" dots and arrows
+   were the true error of the simulation. figdata.py now exports the deployed gains (L_rcp, sd_rcp; re-solved kept as
+   *_resolved); Fig. 7 regenerated (deployed weights, in pairs; H2 design on RCP's plan as reference; 7a marks the
+   stations that enter the correction); Fig. 4 re-rendered with the same Blender settings (band = deployed sd) and its
+   key reads "current error at the stations". Text: lateral sd 2.1/3.0 m (deployed) instead of 2.0/2.9 m.
+2. **Bounds and saturation.** m*(inf) was wrong notation for the design without reserve (the analysis uses z_d ~ 0):
+   now m*(0), with the monotonicity stated. Saturation per interval <= Phi(-z_d) on the planned side, <= 2 Phi(-z_d)
+   in total; the reserve does not bound saturation over a passage (observed 3 % GMS, 13 % tanker). The anticipative
+   bound is stated for linear feedback, causal or not, for a given plan and tracking controller.
+3. **"Measures before drift".** Rephrased: the measured current gives the error as a velocity as soon as the ship
+   meets it, while the displacement builds up over tens of seconds; the feedback uses a measurement once its block of
+   stations is passed; coherence lets the approach predict the bridges.
+4. **Evidence types.** Results 6.5 now groups the tests not drawn from the design model (measured errors in synthetic
+   openings, shallow-water flows, the actual St. Louis reach) and states that none validates the advantage at a real
+   site with tight openings; Discussion 7.3 reassesses which conclusions depend on the error model.
+5. **Narrative.** New Results 6.2 "Information, feedback objective and plan": the max-min plan sits at its 20-deg
+   limit in 23-52 % of the downbound intervals (RCP: 11-30 %; mean nominal rudder 1.6-4.8 deg lower), RCP gives up
+   0.8-2.8 m (GMS) / 1.8-5.7 m (tanker) of nominal clearance for rudder headroom, saturation is the residual failure
+   mode; the plan's quality for a feedback passage is the clearance quantile it permits, not its nominal clearance.
+   New script experiments/v2/plan_rudder.py (read-only on plan caches).
+6. **Language.** Internal labels reduced in the text (tracked plan instead of V1; stiffer tracking, integral action,
+   SCP plans instead of V1-STIFF, V1-LQI, RCP0, CCP); "navigator" -> "method"; literature listing in Section 2
+   condensed; long sentences split; repeated caveats consolidated.

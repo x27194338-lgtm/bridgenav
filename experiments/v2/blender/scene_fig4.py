@@ -2,9 +2,12 @@
 
 The same reach as Figure 1. Along RCP's plan two bands are drawn on the water: the +-2 sigma lateral dispersion of
 the hull's midship under the tracking law alone (grey) and with RCP's feedback (deep sea blue), both from the
-closed-form model (policy.npz via scene3d.npz). Behind the vessel, the stations at which it has measured the current
-carry the measured cross-channel error of one realisation (arrows, 100x exaggerated); ahead of it the stations are
-not yet measured. Run: blender -b -P experiments/v2/blender/scene_fig4.py -- <scene3d.npz> <out.png> [preview|final]
+closed-form model (policy.npz via scene3d.npz; RCP's band is its deployed feedback). Behind the vessel, the
+stations at which it has measured the current carry the true cross-channel error of one simulated passage at the
+station (arrows, 100x exaggerated); ahead of it the stations are not yet measured.
+Run: blender -b -P experiments/v2/blender/scene_fig4.py -- <scene3d.npz> <out.png> [preview|final]
+Manuscript render (results/v2_local/renders/fig4_concept.png): FIG4_XS=150 FIG4_CAM="90,-430,330,175,42,0,40"
+FIG4_FADE="175,40,450,230,0.6", quality final.
 """
 import json
 import math

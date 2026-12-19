@@ -164,3 +164,19 @@ All values below were recomputed from archived results in this session (no new s
 - Samples per 15-m station at 2 Hz: GMS 0.8U about 6, tanker 0.8U about 4, GMS -0.3U about 15 (design assumes 8).
 - GMS model check (tests/test_core.py::test_gms_matches_pymaneuvering): accelerations vs pymaneuvering, rtol 1e-9;
   research log: relative error < 3e-12.
+
+## Second reviewer round (2026-12-19, evening)
+- Plan rudder (experiments/v2/plan_rudder.py on the local plan cache results/v2_local/info, same keys as the server):
+  share of control intervals at the 20-deg planning limit, SCP max-min plan (RCP0) vs RCP's joint plan, downbound
+  scenes: GMS 0.4U D2/D3/D4 0.43/0.49/0.52 vs 0.27/0.20/0.21; GMS 0.8U D3/D4 0.31/0.37 vs 0.13/0.14; tanker 0.4U
+  0.44/0.35/0.35 vs 0.30/0.12/0.14; tanker 0.8U 0.26/0.23/0.23 vs 0.11/0.11/0.13 (range 23-52 % vs 11-30 %). Mean
+  nominal rudder (deg): RCP0 10.4-12.7, RCP 7.4-10.6; per-scene difference 1.6-4.8 deg. V1 plans (GMS, where cached):
+  6-9 % at the limit, mean 4.7-6.9 deg.
+- Nominal clearance (rcp_bench_summary.csv plan_margin), RCP0 minus RCP: downbound GMS 0.84-2.80 m, tanker 1.81-5.68 m;
+  still water and upbound 0.09-1.06 m; median over 23 scenes 0.92 m.
+- Simulated mean peak rudder / share of time above 20 deg (info_report A): V1 22.4/0.07, LQG 23.2/0.08, POL 26.4/0.11,
+  POL0 30.1/0.24, RCP0 27.4/0.23, RCP 29.6/0.18, CC-LQG 28.1/0.21, HIST-RCP 27.9/0.17, FUS-RCP 29.3/0.18.
+- Rudder reserve: per interval P(saturation) <= Phi(-z_d) on the side of the planned rudder (0.135 % for z_d = 3) and
+  <= 2 Phi(-z_d) in total; method_theory's "no reserve" design uses z_d = 1e-3, i.e. m*(0) (the manuscript's earlier
+  m*(inf) was wrong notation).
+- Figure 7 / Figure 4 audit: see figure_data.md (deployed vs re-solved policy; true vs measured current error).

@@ -71,7 +71,7 @@ m_z=\min_i\big(\mathbb E[c_i]-z\,\mathrm{sd}[c_i]\big).\label{eq:mz}
 \end{Definition}
 The name refers to a margin measured in units of the predicted dispersion; whether the predicted probabilities agree with observed frequencies is examined in Section~\ref{sec:results}. Three probabilities must be distinguished. In the linearised Gaussian model of Section~\ref{sec:method}, $\mathbb E[c_i]=\bar c_i$, and $m_z\ge0$ bounds the probability of contact at each position, $P(c_i<0)$, by $\Phi(-z)$ (2.3\,\% for $z=2$); RCP maximises $m_z$, so it meets this target only where its optimum is non-negative. The probability of contact anywhere during the passage is larger and not bounded by $m_z$; because neighbouring clearances are almost perfectly correlated, the union bound is far too conservative, and we evaluate this probability by sampling the joint distribution of all clearances. The failure rate of the complete navigation system in nonlinear simulation, finally, also counts groundings and unfinished passages and every effect that the linear model omits; it is the quantity reported in Section~\ref{sec:results}. With $z=0$, $m_0$ is the nominal clearance, and its maximisation is the \emph{nominal max--min problem}
 \begin{equation}
-m_0^\star=\max_{\bar\delta(\cdot)}\ \min_i\ \bar c_i\label{eq:maxmin}
+\bar c^\star=\max_{\bar\delta(\cdot)}\ \min_i\ \bar c_i\label{eq:maxmin}
 \end{equation}
 subject to the dynamics, the rudder limits, a clearance of 5~m to the banks and a heading within $60^\circ$ of the reach direction. We seek the passage policy with the largest $m_z$ that keeps the rudder within its physical limit with high probability, and ask whether, and through which of its elements, it reduces the failure rate in nonlinear simulation.
 

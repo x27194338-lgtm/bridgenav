@@ -26,7 +26,7 @@
 \AuthorNames{Firstname Lastname}
 \address{$^{1}$ \quad Affiliation to be completed by the authors}
 \corres{Correspondence: to be completed by the authors}
-\abstract{Where consecutive bridge openings are laterally offset, a ship must shift sideways between narrow spans while a following current shortens the time for this manoeuvre and increases the crab angle of the hull; the error of the predicted current, largely coherent along the reach, causes a drift that a tracking controller corrects only after it has appeared. We propose risk-calibrated passage planning (RCP), which designs the nominal passage jointly with a causal linear feedback on the current measured on board, maximising the clearance that every hull-to-pier distance keeps with a prescribed probability in a linearised closed-loop model. The design reduces to second-order cone programs within sequential convex programming and comes with a closed-form bound on what such feedback can achieve. In 23 simulated two-bridge scenes with an inland vessel and a tanker and model-drawn current errors, RCP kept a larger 5\,\% clearance quantile than H2-optimal and state-history feedback on a max--min plan and a plan tightened around the H2 feedback in 18--21 scenes, and in one scene it raised the following current passable with at most 5\,\% failures from 0.64--0.71 to 0.83 of the ship's speed. Under measured survey-to-survey errors from St.~Louis it failed in 22 of 1,920 passages against 101--116, a result resting on two independent survey differences. A speed-log error of $+2\,\%$ and $+1^\circ$ removed the advantage unless the log errors were modelled.}
+\abstract{Where consecutive bridge openings are laterally offset, a ship must shift sideways between narrow spans, and a following current shortens the time for this and increases the hull's crab angle; the error of the predicted current, coherent along the reach, causes a drift that tracking removes only after it has built up. We propose risk-calibrated passage planning (RCP), which designs the nominal passage jointly with a causal linear feedback on the current measured on board, maximising the clearance that every hull-to-pier distance keeps with a prescribed probability in a linearised closed-loop model. The design reduces to second-order cone programs within sequential convex programming and trades nominal clearance for the rudder headroom that the feedback needs. In 23 simulated two-bridge scenes with an inland vessel, a tanker and model-drawn current errors, RCP kept a larger 5\,\% clearance quantile than H2-optimal and state-history feedback on a max--min plan and a plan tightened around the H2 feedback in 18--21 scenes, and in one scene it raised the following current passable with at most 5\,\% failures from 0.64--0.71 to 0.83 of the ship's speed. With measured survey-to-survey errors from St.~Louis mapped into synthetic openings, it failed in 22 of 1,920 passages against 101--116, a lead that depends on its error model. A speed-log error of $+2\,\%$ and $+1^\circ$ removed the advantage unless the log errors were modelled.}
 \keyword{bridge allision; inland navigation; autonomous ships; river current uncertainty; chance constraints; disturbance feedback; stochastic optimal control; sequential convex programming}
 \begin{document}
 \typeout{MEASURE TEXTWIDTH=\the\textwidth\space FULL=\the\fulllength\space EXTRA=\the\extralength\space TEXTHEIGHT=\the\textheight}
@@ -56,7 +56,6 @@ The following abbreviations are used in this manuscript:\\
 ADCP & acoustic Doppler current profiler\\
 AIS & automatic identification system\\
 CC-LQG & SCP plan tightened around the fixed LQG feedback\\
-CCP & SCP plan for the risk under tracking alone (ablation)\\
 ENC & electronic navigational chart\\
 FUS-RCP & feedback on current and state history on RCP's plan\\
 FUS-V1 & FUS-RCP's feedback on the tracked plan (ablation)\\
@@ -75,12 +74,11 @@ MPC, SMPC & model predictive control, stochastic MPC\\
 NLP & nonlinear program\\
 POL, POL0 & RCP's feedback on the tracked plan; on the SCP plan\\
 RCP & risk-calibrated passage planning\\
-RCP0 & SCP nominal plan without current feedback (ablation)\\
 RH-CE & receding-horizon certainty-equivalent re-planning\\
 SCP & sequential convex programming\\
 SOCP & second-order cone program\\
 USACE, USGS & U.S. Army Corps of Engineers, U.S. Geological Survey\\
-V1 & tracked max--min plan (V1-STIFF, V1-LQI: other trackers)
+V1 & the tracked plan (max--min plan with LQR tracking)
 \end{tabular}
 }
 \appendixtitles{yes}

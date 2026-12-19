@@ -452,7 +452,7 @@ def fig4(out):
     y3 = ky - 2 * dy
     ax.annotate("", xy=(kx + sw / 2, y3 + sh * 0.65), xytext=(kx + sw / 2, y3 - sh * 0.65), xycoords=tr,
                 arrowprops=dict(arrowstyle="-|>", color=S.INK, lw=0.9, mutation_scale=6, shrinkA=0, shrinkB=0))
-    ax.text(kx + sw + 0.012, y3, r"measured current error ($\times$100)", transform=tr, fontsize=8.5,
+    ax.text(kx + sw + 0.012, y3, r"current error at the stations ($\times$100)", transform=tr, fontsize=8.5,
             va="center", color=S.INK)
     S.save(fig, out, "fig4", tight=False)
     plt.close(fig)
@@ -474,9 +474,11 @@ def fig7(out):
     x_act = float(s_pol[k_act])
     st = pol["st"][1::2]
     xm = s_pol[st]
+    g_r = np.degrees(pol["L_rcp"][k_act, 1::2])        # RCP's deployed feedback (the simulated policy)
+    g_h = np.degrees(pol["L_lqg"][k_act, 1::2])        # H2 design with the tracking weights on RCP's plan
+    used = np.abs(g_r) > 1e-9                          # stations whose measured means enter the correction
     keep = xm < x_act
-    g_r = np.degrees(pol["L_rcp"][k_act, 1::2])
-    g_h = np.degrees(pol["L_lqg"][k_act, 1::2])
+    x_used = float(xm[used].max())
     fig = plt.figure(figsize=(S.FULL, 3.9))
     hs = [0.15, 0.15, 0.17, 0.17]
     gaps = 0.055
@@ -490,10 +492,10 @@ def fig7(out):
     ax = axs[0]
     wn = d["hero_RCP_wn"]
     xx = xg / L
-    ax.axvspan(xl[0], x_act, color=S.GUIDE, lw=0, zorder=0)
+    ax.axvspan(xl[0], x_used, color=S.GUIDE, lw=0, zorder=0)
     ax.axhline(0, color=S.INK3, lw=0.5)
     ax.plot(xx, wn, color=S.INK, lw=1.0, zorder=3)
-    xs_st = xm[(xm >= xl[0]) & (xm <= x_act)]
+    xs_st = xm[used & (xm >= xl[0])]
     ax.plot(xs_st, np.interp(xs_st, xx, wn), "o", ms=2.6, color=S.INK, zorder=4)
     ax.set_ylabel("$w_n$ (m/s)")
     ax.set_ylim(-0.25, 0.4)

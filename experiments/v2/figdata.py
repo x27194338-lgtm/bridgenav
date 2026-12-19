@@ -3,8 +3,12 @@
   passages  100 closed-loop passages of V1, LQG and RCP in the GMS scene D = 3L, U_c/U = +0.8, W = 4B, with the
             benchmark's plans (plan cache), error model, sensor noise and run seeds (seed_base 0, runs 0..99), so
             that the runs are the benchmark's runs. Stores the midship tracks, minimum clearances, contact points.
-  policy    gain matrices of LQG and RCP (rudder per measured cross-channel current error) and the closed-form
-            lateral standard deviation along the passage for V1, LQG and RCP, same scene.
+  policy    gain matrices (rudder per measured cross-channel current error) on RCP's plan, same scene: RCP's
+            DEPLOYED feedback (the block policy of the plan cache, as simulated; L_rcp) and, for reference, the
+            cone program re-solved with per-station gains (L_rcp_resolved) and the H2 design with the tracking
+            weights (L_lqg); closed-form lateral standard deviation along the passage for the tracking
+            controller alone (sd_v1, on RCP's plan), H2 (sd_lqg), deployed RCP (sd_rcp) and re-solved RCP
+            (sd_rcp_resolved).
   stl       survey-to-survey errors of the St. Louis ADCP surveys on the common grid (prior rescaled to the true
             mean speed): along- and cross-channel residuals, for the three survey pairs.
 
@@ -124,8 +128,18 @@ def pier_polygons(sc):
 
 def policy():
     import method_theory as mt
+    import run_rcp_bench as rb
+    from run_spacing import build_case
     from bridgenav.policyopt import optimize_policy_h2
     S = mt.setup(SCENE["vessel"], SCENE["D_L"], SCENE["Uc_U"], SCENE["width_B"], PLANS)
+    # RCP's deployed feedback: the station-level gains of the cached RCP plan record (block policy H Lam P), i.e.
+    # the policy that the simulated passages execute (the plan must already be in the cache: nothing is designed)
+    c = dict(_case("RCP"), method="RCP")
+    sc_, x0_, meta_ = build_case(c)
+    _, u_plan = rb.merged_unc(c)
+    rec, cached = rb.get_plan(c, sc_, x0_, PLANS, rb.resolve_unc(u_plan, abs(float(meta_["Uc"]))))
+    assert cached, "RCP plan not in the cache"
+    L_dep = np.asarray(rec["L"], float)
     d = mt.design(S, S["meas"]["current"], S["Ca"], S["z_d"])
     h2 = optimize_policy_h2(S["lm"], S["K"], S["C"], S["T0"][:, :, :S["nw"]], eta=S["eta"])
     H, Nv, st = S["meas"]["current"]
@@ -149,14 +163,18 @@ def policy():
     L_lqg = np.zeros_like(d["L"])
     Lh = np.asarray(h2["L"], float)                    # (N, 2 (N+1)) on the current rows without bias columns
     L_lqg[:, :Lh.shape[1]] = Lh[:, :L_lqg.shape[1]]
+    L_rcp = np.zeros_like(d["L"])
+    L_rcp[:, :L_dep.shape[1]] = L_dep[:, :L_rcp.shape[1]]
     s = np.asarray(S["plan"].s, float)
     meta = S["meta"]
     OUT.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(OUT / "policy.npz", s=s, st=st, rows=np.arange(len(st)), L_rcp=d["L"], L_lqg=L_lqg,
-                        sd_v1=sd_n(None), sd_lqg=sd_n(L_lqg), sd_rcp=sd_n(d["L"]),
+    np.savez_compressed(OUT / "policy.npz", s=s, st=st, rows=np.arange(len(st)), L_rcp=L_rcp, L_lqg=L_lqg,
+                        L_rcp_resolved=d["L"], sd_v1=sd_n(None), sd_lqg=sd_n(L_lqg), sd_rcp=sd_n(L_rcp),
+                        sd_rcp_resolved=sd_n(d["L"]),
                         meta=np.array([meta["L"], meta["B"], meta["s_b1"], meta["s_b2"]]), margin=d["t"])
-    print("policy: RCP margin", round(float(d["t"]), 2), "sd at bridges (V1, LQG, RCP):",
-          [round(float(np.interp(x, s, f)), 2) for f in (sd_n(None), sd_n(L_lqg), sd_n(d["L"]))
+    print("policy: re-solved RCP margin", round(float(d["t"]), 2),
+          "sd at bridges (tracking, H2, deployed RCP, re-solved RCP):",
+          [round(float(np.interp(x, s, f)), 2) for f in (sd_n(None), sd_n(L_lqg), sd_n(L_rcp), sd_n(d["L"]))
            for x in (meta["s_b1"], meta["s_b2"])])
 
 
