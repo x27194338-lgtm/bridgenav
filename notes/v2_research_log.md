@@ -1143,3 +1143,26 @@ Changes (no new experiments; numbers from records, see review_checks.md "Second 
   limitations merged, practice shortened. Conclusions: three short paragraphs.
 - Long sentences (> 48 words) split; previews removed; triad words now rare. Build: 39 pages, no undefined references,
   no overfull boxes, no Type 3 fonts. Not committed.
+
+## 2026-12-20 — refinement round after the user's review of fbadb4a (no restructuring)
+
+The user rated fbadb4a nearly journal-ready and asked for refinement only: remove economic metaphors (spend, buy,
+price, exchange rate, worth), split crowded paragraphs (2.2, 5.2), smooth the second half of 6.2, deepen the
+interpretation of Table 6 (why the tracked plan, with the least rudder, is still worse than RCP), connect the
+consecutive-openings argument (vessel inertia vs spatial structure of the current), fix transitions (abstract "We
+propose", Fig. 1 numbers 48/16/0 vs 15/0, Table 3 section references, redundancy in 7.1).
+Done:
+- Metaphors replaced by technical terms (rudder margin, loss, trade-off, distributes/directs corrections); subsection
+  6.3 renamed "How the feedback allocates its corrections"; "cost" kept only in technical senses.
+- New paragraph in 6.2 from existing data (cached plans and server closed-form predictions; see review_checks.md):
+  the tracked plan uses less rudder on the approach (5.2 vs 6.9 deg) and as much between the bridges as RCP, but RCP's
+  plan starts the shift earlier (2.4 m further across at B1) and crosses B2 at 13 instead of 17 deg; closed-form spread
+  (nominal minus predicted 5 % quantile) 7.9 / 5.7 / 2.6 m for SCP max-min / tracked / RCP. Conclusion: neither the
+  largest nominal clearance nor the least rudder makes a plan safe; a rudder penalty alone would not find RCP's plan.
+- 2.2 split into "compensate the effect" and "estimate and plan with the estimate", ending with the link to designs
+  for the remaining error; 5.2 split into baselines, competitors, ablations; 6.2 second half condensed.
+- 6.4 opens with the tension (175 s needed vs 63 s available; information before B1 must serve B2); 7.1 states it
+  as complementary needs: whole-passage planning (inertia) and measurement along the way (spatial correlation).
+- Abstract: "We propose RCP ..."; intro links Fig. 1c (48 tracked, 16 with H2 feedback) to the 15-vs-0 contrast;
+  Table 3 rows for hydrodynamic flows and St. Louis point to Section 6.5; 7.1 first two paragraphs de-duplicated.
+- Long sentences split again. Build: 40 pages, no undefined references, no overfull boxes. Not committed.

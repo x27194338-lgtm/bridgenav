@@ -207,3 +207,14 @@ LQG 16 failures; V1-LQI 12; V1-STIFF 27; RCP-z1 4, RCP-z3 2.
 Fig. 7d (policy.npz, closed form): sd_rcp < sd_lqg from -3.5L to 3.25L (at the bridges 2.14/3.02 vs 3.34/3.38 m);
 crosses at about 3.3L; beyond: 3.67 vs 3.43 at 3.5L, 5.10 vs 3.43 at 4L (shown), 10.96 vs 4.88 at 7L (not shown).
 Survey-speed contact locations (Table 7): bridge 2 > bridge 1 for every design except FUS-RCP (19:19).
+
+## Refinement round after the review of fbadb4a (2026-12-20)
+Running example, plan geometry and rudder by segment (cached plans, identical to the server's; s from the passage
+start, B1 at 630 m, B2 at 945 m, L = 105 m; segments: approach s < B1 - L, near B1 |s - B1| <= L, between, near B2):
+| plan | approach mean |rudder| / at 20 deg | near B1 | between B1 and B2 | near B2 | heading at B1 / B2 | n at B1 |
+| tracked (V1) | 5.2 deg / 0.00 | 6.6 / 0.00 | 19.6 / 0.67 | 10.5 / 0.27 | 12.3 / 16.6 deg | 1.89 m |
+| SCP max-min (RCP0) | 12.8 / 0.14 | 15.8 / 0.53 | 20.0 / 1.00 | 13.5 / 0.60 | 11.2 / 16.3 deg | 2.21 m |
+| RCP | 6.9 / 0.06 | 7.7 / 0.13 | 19.7 / 0.67 | 12.0 / 0.27 | 12.0 / 13.1 deg | 4.28 m |
+(n increases toward the second opening; RCP passes B1 2.4 m further toward it.)
+Closed-form spread (rcp_bench_summary.csv: plan_margin minus pred_q05): POL0 6.554 - (-1.394) = 7.9 m;
+POL (tracked plan) 6.043 - 0.297 = 5.7 m; RCP 3.746 - 1.154 = 2.6 m.
