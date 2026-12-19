@@ -26,10 +26,9 @@
 \AuthorNames{Firstname Lastname}
 \address{$^{1}$ \quad Affiliation to be completed by the authors}
 \corres{Correspondence: to be completed by the authors}
-\abstract{Where consecutive bridge openings are laterally offset, a ship must shift sideways between narrow spans, and a following current shortens the time for this and increases the hull's crab angle; the error of the predicted current, coherent along the reach, causes a drift that tracking removes only after it has built up. We propose risk-calibrated passage planning (RCP), which designs the nominal passage jointly with a causal linear feedback on the current measured on board, maximising the clearance that every hull-to-pier distance keeps with a prescribed probability in a linearised closed-loop model. The design reduces to second-order cone programs within sequential convex programming and trades nominal clearance for the rudder headroom that the feedback needs. In 23 simulated two-bridge scenes with an inland vessel, a tanker and model-drawn current errors, RCP kept a larger 5\,\% clearance quantile than H2-optimal and state-history feedback on a max--min plan and a plan tightened around the H2 feedback in 18--21 scenes, and in one scene it raised the following current passable with at most 5\,\% failures from 0.64--0.71 to 0.83 of the ship's speed. With measured survey-to-survey errors from St.~Louis mapped into synthetic openings, it failed in 22 of 1,920 passages against 101--116, a lead that depends on its error model. A speed-log error of $+2\,\%$ and $+1^\circ$ removed the advantage unless the log errors were modelled.}
+\abstract{Where consecutive bridge openings are laterally offset, a ship must shift sideways between narrow spans. A following current shortens the time for this shift and widens the hull's swept path, while the coherent error of the predicted current drifts the ship before tracking can correct it. We propose risk-calibrated passage planning (RCP), which designs the nominal passage jointly with a causal linear feedback on the current measured on board. It maximises the clearance that every hull-to-pier distance keeps with a prescribed probability and reserves rudder for the feedback. In a linearised closed-loop model the design reduces to second-order cone programs, and a closed-form bound limits any linear feedback on the same measurements. In simulations of an inland vessel and a tanker with errors drawn from its model, RCP kept a larger 5\,\% quantile of the minimum clearance than designs from three established approaches in 18--21 of 23 scenes, and in one scene raised the following current passable with at most 5\,\% failures from 0.64--0.71 to 0.83 of the ship's speed. With survey errors from St.~Louis in synthetic openings, it failed in 22 of 1,920 passages against 101--116, a lead that depends on its error model. The advantage requires a speed log whose errors are small or modelled.}
 \keyword{bridge allision; inland navigation; autonomous ships; river current uncertainty; chance constraints; disturbance feedback; stochastic optimal control; sequential convex programming}
 \begin{document}
-\typeout{MEASURE TEXTWIDTH=\the\textwidth\space FULL=\the\fulllength\space EXTRA=\the\extralength\space TEXTHEIGHT=\the\textheight}
 \input{sections/01_intro}
 \input{sections/02_related}
 \input{sections/03_problem}
@@ -45,7 +44,7 @@
 \funding{To be completed by the authors.}
 \institutionalreview{Not applicable.}
 \informedconsent{Not applicable.}
-\dataavailability{All inputs are public: the USACE Inland ENC cell U37UM155 \citep{usace2026ienc} and the USGS depth-averaged ADCP velocities of May 2016, August 2020 and May 2024 and the multibeam bathymetry of May 2024 \citep{huizinga2017data,huizinga2022data,rivers2026data}. The code, configurations, seeds and analysis scripts that regenerate every number, table and figure (among them \texttt{experiments/v2/paper\_tables.py} for the tables, \texttt{experiments/v2/figures\_v3.py} and \texttt{experiments/v2/blender} for the figures, and \texttt{experiments/v2/method\_theory.py} for the closed-form analyses), together with the archived analysis plans, are available to the editor and reviewers on request and will be deposited in a public repository with a persistent identifier on acceptance.}
+\dataavailability{All inputs are public: the USACE Inland ENC cell U37UM155 \citep{usace2026ienc} and the USGS depth-averaged ADCP velocities of May 2016, August 2020 and May 2024 and the multibeam bathymetry of May 2024 \citep{huizinga2017data,huizinga2022data,rivers2026data}. The code, configurations, seeds and analysis scripts that regenerate every number, table and figure (among them \texttt{experiments/v2/paper\_tables.py} for the tables, the figure scripts and Blender scenes in \texttt{experiments/v2}, and \texttt{experiments/v2/method\_theory.py} for the closed-form analyses), together with the archived analysis plans, are available to the editor and reviewers on request and will be deposited in a public repository with a persistent identifier on acceptance.}
 \acknowledgments{To be completed by the authors, including the disclosure of any use of generative AI tools that the journal's policy requires.}
 \conflictsofinterest{The authors declare no conflicts of interest.}
 \abbreviations{Abbreviations}{%
@@ -58,16 +57,16 @@ AIS & automatic identification system\\
 CC-LQG & SCP plan tightened around the fixed LQG feedback\\
 ENC & electronic navigational chart\\
 FUS-RCP & feedback on current and state history on RCP's plan\\
-FUS-V1 & FUS-RCP's feedback on the tracked plan (ablation)\\
+FUS-POL & FUS-RCP's feedback on the tracked plan (ablation)\\
 GMS & Gro\ss motorg\"uterschiff (large inland motor cargo vessel)\\
 GNSS & global navigation satellite system\\
-H2 & H2-optimal (quadratic-cost) feedback design\\
+H$_2$ & H$_2$-optimal (quadratic-cost) feedback design\\
 HFB & feedback on the state history on the tracked plan\\
 HIST-RCP & feedback on the state history on RCP's plan\\
 ILOS & integral line-of-sight guidance\\
 IMO & International Maritime Organization\\
 KVLCC2 & KRISO very large crude carrier 2\\
-LQG & tracked plan with H2-optimal current feedback\\
+LQG & tracked plan with H$_2$-optimal current feedback\\
 LQR & linear--quadratic regulator\\
 MMG & Manoeuvring Modelling Group (model structure)\\
 MPC, SMPC & model predictive control, stochastic MPC\\
@@ -76,7 +75,6 @@ POL, POL0 & RCP's feedback on the tracked plan; on the SCP plan\\
 RCP & risk-calibrated passage planning\\
 RH-CE & receding-horizon certainty-equivalent re-planning\\
 SCP & sequential convex programming\\
-SOCP & second-order cone program\\
 USACE, USGS & U.S. Army Corps of Engineers, U.S. Geological Survey\\
 V1 & the tracked plan (max--min plan with LQR tracking)
 \end{tabular}

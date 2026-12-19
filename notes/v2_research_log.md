@@ -1069,3 +1069,40 @@ The user forwarded six reviewer concerns; each was checked against the code and 
 6. **Language.** Internal labels reduced in the text (tracked plan instead of V1; stiffer tracking, integral action,
    SCP plans instead of V1-STIFF, V1-LQI, RCP0, CCP); "navigator" -> "method"; literature listing in Section 2
    condensed; long sentences split; repeated caveats consolidated.
+
+## 2026-12-19 (night) — whole-manuscript rewrite for coherence (writing methodology of HKUSTDial/Supervisor-Skills)
+
+Request: rework the JMSE manuscript at every level (argument, architecture, paragraphs, sentences) following the
+writing methodology of github.com/HKUSTDial/Supervisor-Skills (handbook 03_Paper_Writing; tech-paper-template,
+intro-drafter, paper-writer, paper-polish, pre-submission-reviewer), adapted to a marine-engineering journal; no new
+experiments, literature or figure redesign. The adapted principles are in notes/v2_writing_principles.md.
+
+What changed (paper_jmse/, figures untouched):
+- One logic chain: Introduction = scenario + St. Louis record + running example (Fig. 1 scene; 48/100 tracked passages
+  touch a pier) -> physics of a following current -> three limitations -> key idea (measured current; few deciding
+  clearances; limited, shared rudder) -> three implementation difficulties met by the three components (closed-form
+  dispersion 4.1, cone program 4.2, joint SCP 4.3) -> results -> three section-mapped contributions.
+- One triad throughout: anticipation, allocation, rudder headroom (Sec. 3.6 requirements; Sec. 4 lead maps 4.2 ->
+  anticipation + allocation, 4.3 -> headroom; Results 6.2 retitled "Anticipation, allocation and rudder headroom";
+  Discussion 7.1; Conclusions). Discussion adds the margin-versus-saturation trade-off.
+- Related work as three themes, each ending on the gap; leading paragraphs for every section; experiments framed as five
+  questions; every ablation described by the element it removes; results finding-first, fewer numbers in prose.
+- Terminology: "survey errors" for the St. Louis survey-to-survey errors (the "measured current" is only the on-board
+  GNSS-minus-log measurement); "tail clearance" = 5 % quantile of the minimum clearance; "risk-calibrated clearance"
+  for the model quantity; "varying-rotation model" (was "between-bridge model"); FUS-V1 -> FUS-POL; "campaign" in
+  Table A2; H2 -> H$_2$; block size b -> n_b; log misalignment epsilon -> theta; SCP slacks -> zeta; LQR weight
+  Q -> Q_xi; the symbol m_0 dropped; z_delta = 0 explained; KVLCC2, MMG, IMO, ENC, SCP, ILOS expanded at first use.
+- Independent pre-submission review (fresh agent) found no critical issue; its major points were verified against the
+  tables and records and fixed: inconsistent decompositions of the argument (M1); overstated joint-design claims
+  (POL0 vs RCP tail clearance 12:6; the tracked plan downbound serves as well; M2); statements contradicting Table 7
+  (anticipation holds only if the log misalignment is small or modelled; a doubled field raised every design's
+  failures but RCP and FUS-RCP still failed least) and the closed-form accuracy claim (M3); RCP vs FUS-RCP rationale
+  (M4); the "measured" naming collision (M5); numerical density (M6); plus minor points (St. Louis "no failure"
+  -> "no contact"; deployed-feedback gap; notation; Fig. 7 caption; limitations disclosures: 8 vs 6/4 samples per
+  station, post hoc scene-level comparisons, tracked-plan loops upbound).
+- New prose numbers, all from records: FUS-RCP envelope 0.84U and HIST-RCP 0.82U, P(RCP higher) 0.22 and 0.70
+  (manuscript/evidence/envelope_ci.md); deployed feedback 0.02-0.35 m (GMS) and 0.15-0.49 m (tanker) below the
+  re-solved optimum (Table A4; the earlier "0.4 / 0.6 m" was not supported by Table A4); FUS-RCP closed form under
+  survey errors: 47 against about 2 predicted, ratio 22.7 -> 2.4 with the varying-rotation model (Table A5). A script
+  check confirmed that no other number entered the text; dropped from prose: the 2019 date and the 7.6 deg crab angle.
+- Build: 41 pages, no undefined references, no overfull boxes, no Type 3 fonts. Not committed.

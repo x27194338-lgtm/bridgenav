@@ -180,3 +180,12 @@ All values below were recomputed from archived results in this session (no new s
   <= 2 Phi(-z_d) in total; method_theory's "no reserve" design uses z_d = 1e-3, i.e. m*(0) (the manuscript's earlier
   m*(inf) was wrong notation).
 - Figure 7 / Figure 4 audit: see figure_data.md (deployed vs re-solved policy; true vs measured current error).
+
+## Whole-manuscript rewrite (2026-12-19, night)
+- Envelope of the variants (envelope_ci.md, 5 % level): FUS-RCP 0.842U [0.818, 0.859], P(RCP higher) 0.216;
+  HIST-RCP 0.822U [0.676, 0.846], P(RCP higher) 0.698. Closed-form envelope predictions exist only for FUS-RCP,
+  HFB, HIST-RCP, LQG, POL, RCP and the tracked plan (envelope_D3.csv), not for CC-LQG, POL0 or RH-CE.
+- Deployed vs re-solved RCP (Table A4): GMS 0.02, 0.19, 0.16, 0.30, 0.35 m; tanker 0.15, 0.49 m.
+- POL vs RCP downbound: 6 vs 5 failures (A_bench_per_scene_failures.csv); POL vs LQG upbound discordant 54:1.
+- History crossover: multipliers of the base floor SD (0.5 m, 0.5 deg): GMS in currents x0.4-0.7 -> 0.2-0.35 m and
+  deg; tanker -> 0.3-0.65 m and deg (method_theory_*.md; run_rcp_bench.HFB_FLOOR_SD).
