@@ -218,3 +218,30 @@ start, B1 at 630 m, B2 at 945 m, L = 105 m; segments: approach s < B1 - L, near 
 (n increases toward the second opening; RCP passes B1 2.4 m further toward it.)
 Closed-form spread (rcp_bench_summary.csv: plan_margin minus pred_q05): POL0 6.554 - (-1.394) = 7.9 m;
 POL (tracked plan) 6.043 - 0.297 = 5.7 m; RCP 3.746 - 1.154 = 2.6 m.
+
+## Review of 7abcd61 (2026-12-20): verification and new analyses (scripts: experiments/v2/reserve_check.py,
+## experiments/v2/review_analyses.py; both read-only, no simulation)
+- Geometry: for an aligned hull the clear intervals of the two openings overlap by S = W - B - Delta = 3B - 0.5L:
+  GMS -24.0 m (forced shift >= 24 m), KVLCC2 +8.9 m (straight path possible, clearance <= ~4.5 m).
+- RCP vs POL0 (rcp_bench_summary.csv), 11 feasible downbound scenes, tail clearance difference (0.05 m threshold):
+  2L 0:1:2, median -0.11 m (GMS 0.4U -0.11; tanker 0.4U +0.01, 0.8U -0.40); 3L 4:0:0, median +1.99 m
+  (0.43, 1.12, 2.87, 9.03); 4L 4:0:0, median +0.83 m (0.10, 0.80, 0.85, 2.46). Predicted gains at 2L 0.79, 0.87, 3.72.
+- Per-run records (results/v2/rcp_bench/results.jsonl; fields k, clr, contact, grounding, bank, max_rudder,
+  frac_gt20, time, finished, failure, clr_bridge[B1, B2]): RCP passages with peak rudder >= 34.9 deg: GMS 4-6 %,
+  tanker 2L 23 % / 18 %, 3L 16 % / 16 %, 4L 15 % / 8 %. Share of passages whose minimum clearance is at bridge 2,
+  downbound medians: V1 0.55, LQG 0.56, POL 0.57, POL0 0.57, RCP 0.19 (range 0.11-0.59); running example V1 0.40,
+  LQG 0.58, HFB 0.50, POL 0.58, POL0 0.59, RCP 0.19.
+- Objective -> prediction -> simulation (RCP, 23 scenes): m2 (plan cache risk_margin) minus predicted q05
+  0.27-1.00 m; predicted minus simulated q05: GMS median 0.32 (max 1.05), tanker median 1.68 (max 5.85 at 2L 0.4U,
+  5.06 at 2L 0.8U). Running example 1.68 -> 1.15 -> 1.12 m.
+- Rudder reserve of accepted RCP policies (34 in results/v2_local/info: 12+12 benchmark, 6 envelope currents,
+  4 widths): reconstruction reproduces stored risk_margin and max rudder sd to 0.01; cached plans match server
+  plan_margin within 1e-3 m in 22 of 24 scenes, 0.016 and 0.058 m in kvlcc2 D3/D4 -0.3U. GMS: worst excess 0.21 deg,
+  8 of 2,002 intervals > 0.1 deg, none > 1 deg, min effective level 2.96. KVLCC2: worst 3.20 deg (D3 0.8U), 1.43 /
+  1.49 deg (D2 0.4U / 0.8U), 52 of 2,080 intervals > 0.1 deg, 8 > 1 deg, min effective level 2.54 (Phi(-2.54) =
+  0.55 %). Cause: RiskCalibratedPlanner.merit penalises reserve violations only with fixed_policy (CC-LQG); the
+  accepted (re-simulated, re-linearised) plan is not re-checked. Not fixed in code (would require new server runs);
+  disclosed in Sections 4.3 and 7.2 and Appendix F.5.
+- Section 2 citations checked against refs.bib titles: lee2019current and to2021current are estimation papers (not
+  MPC); zhang2020obca is general optimisation-based collision avoidance; liu2019twobridges computes the effective
+  navigable width of two adjacent bridges; rose2025revise is robust motion planning. Text corrected.

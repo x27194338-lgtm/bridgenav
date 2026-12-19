@@ -122,6 +122,21 @@ KVLCC2, $+0.8$ & 26.30 & 26.79 & 28.59 & 28.60 & 1.80 & 0.01 & 0.93 & -- \\
 \end{tabular}
 \end{table}
 
+\subsection{Rudder reserve of the accepted policies}\label{app:reserve}
+The SCP of Section~\ref{sec:scp} enforces the rudder reserve in each subproblem, but its acceptance test evaluates the merit on the re-simulated plan without imposing the reserve again. We therefore recomputed, in closed form and without new simulation, the standard deviation $\sigma^\delta_k$ of the rudder deviation of every accepted RCP policy in the plan cache, at its final linearisation and with the deployed station-level feedback. The reconstruction reproduces the stored risk-calibrated clearance and the largest rudder standard deviation of every plan to 0.01, and the cached plans reproduce those of the server runs: their nominal clearances agree to within $10^{-3}$~m in 22 of the 24 benchmark scenes and to within 0.06~m in the other two (tanker, upbound). Table~\ref{tab:reserve} summarises the excess $|\bar\delta_k|+3\sigma^\delta_k-35^\circ$. The largest excesses of the tanker occurred at $0.8U$ with $D=3L$ ($3.2^\circ$) and at $0.4U$ and $0.8U$ with $D=2L$ (1.4 and $1.5^\circ$). In the worst interval, the per-interval bound on saturation of the linear model rises from 0.13 to 0.55\,\%.
+\begin{table}[!htb]
+\centering\small
+\caption{Rudder reserve of the accepted RCP policies (GMS: 12 benchmark scenes, 6 further currents of the envelope and 4 further opening widths; tanker: 12 benchmark scenes): control intervals in which $|\bar\delta_k|+3\sigma^\delta_k$ exceeds $35^\circ$ by more than $0.1^\circ$ and $1^\circ$, the largest excess, and the smallest effective reserve level $(35^\circ-|\bar\delta_k|)/\sigma^\delta_k$ (design value 3).}\label{tab:reserve}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Hull & Policies & Intervals & Excess $>0.1^\circ$ & Excess $>1^\circ$ & Largest excess & Smallest level \\
+\midrule
+GMS & 22 & 2,002 & 8 & 0 & $0.21^\circ$ & 2.96 \\
+KVLCC2 & 12 & 2,080 & 52 & 8 & $3.20^\circ$ & 2.54 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Rotation varying along the reach at St.~Louis}\label{app:rot}
 We fitted maximum-likelihood models of the lane-averaged cross-channel residuals to the three surveys. The models combine a rotation of the whole section, a rotation that varies along the reach (squared-exponential, standard deviation $\sigma_m$, length $\ell_m$) and a short-range field. The fits use three non-overlapping lanes and two independent survey pairs at a time, because the third pair is the sum of the other two:
 \begin{itemize}

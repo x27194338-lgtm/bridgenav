@@ -1166,3 +1166,32 @@ Done:
 - Abstract: "We propose RCP ..."; intro links Fig. 1c (48 tracked, 16 with H2 feedback) to the 15-vs-0 contrast;
   Table 3 rows for hydrodynamic flows and St. Louis point to Section 6.5; 7.1 first two paragraphs de-duplicated.
 - Long sentences split again. Build: 40 pages, no undefined references, no overfull boxes. Not committed.
+
+## 2026-12-20 — revision after the user's independent review of 7abcd61 (major revision, publication potential)
+
+Reviewer points and what was done (all from existing data; no new simulations):
+1. Geometry: with W = 4B and Delta = 0.5L the aligned-hull corridors overlap by S = 3B - 0.5L: -24 m (GMS, forced
+   shift) vs +8.9 m (tanker, optional shift). Added to Section 3.1, limitations and a discussion paragraph proposing the
+   forced shift max(0, Delta - W + B) as a simple characterisation of consecutive openings (with spacing, current and
+   the hull's shift time).
+2. When joint design helps: verified the reviewer's RCP-vs-POL0 split by spacing exactly; new Section 6.3 and table:
+   gains at 3L/4L in all 8 downbound scenes, none at 2L; at 2L the tanker's rudder saturated in 18-23 % of RCP's
+   passages, 4 of its 5 failures occurred there, and the simulation fell 5-6 m below the prediction.
+3. Novelty vs fixed-feedback SMPC / Ridderhof: corrected the inconsistent claim in 2.3 (a fixed feedback law still
+   lets the trajectory change the dispersion); 2.4 now states the three differences (measured current; clearance
+   objective; reserve coupling) and the solution properties each causes, and notes CC-LQG recomputes H2 gains.
+4. Objective -> prediction -> simulation: Table 6 gains a predicted tail-clearance row; 6.2 gives the chain for RCP
+   (1.68 -> 1.15 -> 1.12 m) and across the benchmark (m2 exceeds prediction by 0.3-1.0 m; simulation below prediction
+   by 0.3 m median GMS, 1.7 m tanker).
+5. Rudder reserve: verified by a closed-form reconstruction of all 34 cached RCP policies; the acceptance test does not
+   re-impose the reserve; GMS exceed it by <= 0.2 deg, tanker by up to 3.2 deg (effective level >= 2.54). Disclosed
+   in 4.3, 7.2, 7.3 (implementation should check the reserve in the acceptance test) and new Appendix F.5 with table.
+6. Writing: intro brings the geometry (earlier shift, less oblique crossing, decisive opening moved to the first)
+   forward; Lee et al. and To et al. described as estimation studies, other characterisations aligned with titles;
+   method gains ship-terms readings of the multipliers and the gaps; results 6.5 adds the decisive-opening result under
+   model-drawn errors and the mirror-image failure (varying-rotation RCP discounting valid approach measurements in
+   the 2016->2024 pairing vs the state history keeping stale ones); discussion rewritten around lessons (geometry +
+   correction capacity, margin vs saturation and room to manoeuvre, task-oriented corrections, geometric and
+   information aspects of consecutive openings, forced shift); repetition reduced.
+Build: 42 pages (new analyses, tables and appendix section), no undefined references, no overfull boxes.
+New scripts: experiments/v2/reserve_check.py, experiments/v2/review_analyses.py. Not committed.
